@@ -119,10 +119,14 @@ class WebViewLoginActivity : BaseStatusActivity() {
         binding!!.loginByWebWebview.webViewClient = cookieWebViewClientInstance!!
     }
 
-    fun configureQQLoginWebview(url: String) {
+    fun configureQQLoginWebview(url: String, savedInstanceState: Bundle? = null) {
         cookieWebViewClientInstance = CookieWebViewClient()
         Log.d(TAG, "login qq url $url")
-        binding!!.loginByWebWebview.loadUrl(url)
+        if (savedInstanceState != null) {
+            binding!!.loginByWebWebview.restoreState(savedInstanceState)
+        } else {
+            binding!!.loginByWebWebview.loadUrl(url)
+        }
 
 
         // binding.loginByWebWebview.clearCache(true);
