@@ -29,6 +29,11 @@ private fun Heading(title: String) {
 fun Tools(session: Session) {
     val site = session.site
     val user = session.user
+    var details by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (details) {
+        SiteDetails(session) { details = false }
+        return
+    }
     var directory by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Directory?>(null) }
     directory?.let {
         DirectoryView(session, it) { item -> directory = item }
@@ -59,6 +64,7 @@ fun Tools(session: Session) {
             Tool(words("任务与奖励", "Tasks and rewards")) { directory = Directory.Tasks }
             Tool(words("淘帖专辑", "Collections")) { directory = Directory.Collections }
             Tool(words("排行榜", "Rankings")) { session.web("misc.php?mod=ranklist") }
+            Tool(words("站点信息与 Cookie 检查", "Site info and cookie check")) { details = true }
             Tool(words("站点原页", "Website")) { session.web("forum.php") }
             HorizontalDivider()
             Heading(words("本机提醒", "Local notifications"))

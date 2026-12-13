@@ -173,6 +173,7 @@ private fun Dashboard(session: Session, sites: List<Discuz>, users: List<User>,
     }
     var menu by remember { mutableIntStateOf(0) }
     var revision by remember { mutableIntStateOf(0) }
+    var searching by rememberSaveable { mutableStateOf(false) }
     BackHandler(tab != 0) { tab = 0 }
     Scaffold(topBar = {
         TopAppBar(title = {
@@ -189,10 +190,10 @@ private fun Dashboard(session: Session, sites: List<Discuz>, users: List<User>,
                 DropdownMenuItem({ Text(words("管理论坛", "Manage forums")) }, { menu = 0; session.start(ManageBBSActivity::class.java) })
             }
         }, actions = {
-            IconButton({ session.start(SearchPostsActivity::class.java) }) {
+            IconButton({ searching = !searching }) {
                 Icon(Icons.Default.Search, words("搜索", "Search"))
             }
-            IconButton({ revision++ }) { Icon(Icons.Default.Refresh, words("刷新", "Refresh")) }
+            if (!searching) IconButton({ revision++ }) { Icon(Icons.Default.Refresh, words("刷新", "Refresh")) }
             IconButton({ menu = 2 }) { Icon(Icons.Default.AccountCircle, words("切换账号", "Accounts")) }
             DropdownMenu(menu == 2, { menu = 0 }) {
                 users.forEach { DropdownMenuItem({ Text(it.username) }, { menu = 0; switch(it) }) }
@@ -204,12 +205,13 @@ private fun Dashboard(session: Session, sites: List<Discuz>, users: List<User>,
     }, bottomBar = {
         NavigationBar {
             labels.forEachIndexed { index, title ->
-                NavigationBarItem(tab == index, { tab = index }, { Icon(icons[index], null) }, label = { Text(title) })
+                NavigationBarItem(!searching && tab == index, { searching = false; tab = index }, { Icon(icons[index], null) }, label = { Text(title) })
             }
         }
     }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().widthIn(max = 900.dp)) {
             when {
+                searching -> SearchView(session) { searching = false }
                 tab == 3 -> Tools(session)
                 tab > 0 && session.user == null -> {
                     if (tab == 2) LocalLibrary(session)
@@ -225,13 +227,40 @@ private fun Dashboard(session: Session, sites: List<Discuz>, users: List<User>,
                     }
                     if (tab == 2) LocalLibrary(session)
                     var section by rememberSaveable { mutableStateOf(if (tab == 0 && openLatest) Section.New else sections.first()) }
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        sections.forEach {
-                            FilterChip(section == it, { section = it }, { Text(words(it.zh, it.en)) })
+                    var group by rememberSaveable { mutableIntStateOf(0) }
+                    var chat by rememberSaveable { mutableIntStateOf(0) }
+                    var title by rememberSaveable { mutableStateOf("") }
+                    when {
+                        group > 0 -> GroupView(session, group) { group = 0 }
+                        chat > 0 -> GroupChatView(session, chat, title) { chat = 0 }
+                        chat == -1 -> NewChatView(session) { chat = 0 }
+                        else -> {
+                            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                sections.forEach {
+                                    FilterChip(section == it, { section = it }, { Text(words(it.zh, it.en)) })
+                                }
+                            }
+                            if (section == Section.Private) {
+                                TextButton({ chat = -1 }, Modifier.padding(horizontal = 10.dp)) {
+                                    Text(words("发起群聊", "New group chat"))
+                                }
+                            }
+                            key(section) {
+                                Feed(session, section, revision) { row ->
+                                    when {
+                                        section == Section.Groups -> group = row.link?.let(session.api.base::resolve)
+                                            ?.queryParameter("fid")?.toIntOrNull() ?: 0
+                                        row.chat != null && row.chat.toUid == 0 && row.chat.plid > 0 -> {
+                                            title = row.title
+                                            chat = row.chat.plid
+                                        }
+                                        else -> session.open(row)
+                                    }
+                                }
+                            }
                         }
                     }
-                    key(section) { Feed(session, section, revision) }
                 }
             }
         }
@@ -247,7 +276,7 @@ private fun LocalLibrary(session: Session) {
 }
 
 @Composable
-private fun Feed(session: Session, section: Section, revision: Int) {
+private fun Feed(session: Session, section: Section, revision: Int, open: (Entry) -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(1) }
     var retry by remember { mutableIntStateOf(0) }
     var entries by remember { mutableStateOf(emptyList<Entry>()) }
@@ -303,7 +332,7 @@ private fun Feed(session: Session, section: Section, revision: Int) {
                 }
             }
         } else items(entries) { row ->
-            Surface(onClick = { session.open(row) }, shape = RoundedCornerShape(18.dp),
+            Surface(onClick = { open(row) }, shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {

@@ -13,6 +13,11 @@ import kotlinx.coroutines.*
 
 @Composable
 fun DirectoryView(session: Session, current: Directory, select: (Directory?) -> Unit) {
+    var articleId by rememberSaveable { mutableIntStateOf(0) }
+    if (articleId > 0) {
+        ArticleView(session, articleId) { articleId = 0 }
+        return
+    }
     var taskId by rememberSaveable { mutableIntStateOf(0) }
     var albumId by rememberSaveable { mutableIntStateOf(0) }
     if (taskId > 0) {
@@ -82,6 +87,7 @@ fun DirectoryView(session: Session, current: Directory, select: (Directory?) -> 
                         modifier = Modifier.clickable {
                             val url = entry.link?.let(session.api.base::resolve)
                             when (url?.queryParameter("mod")) {
+                                "view" -> articleId = url.queryParameter("aid")?.toIntOrNull() ?: 0
                                 "task" -> taskId = url.queryParameter("id")?.toIntOrNull() ?: 0
                                 "collection" -> albumId = url.queryParameter("ctid")?.toIntOrNull() ?: 0
                                 else -> session.open(entry)

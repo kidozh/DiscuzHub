@@ -158,6 +158,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
         configureInputHandler();
         configureEditTools();
         configureSyncDraft();
+        com.kidozh.discuzhub.hub.PostInteractionsKt.enableMentions(this, binding.bbsPostThreadMessage);
 
 
 

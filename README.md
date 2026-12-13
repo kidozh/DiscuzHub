@@ -1,10 +1,10 @@
 # DiscuzHub
 
-Native Android client for Discuz! X. The 6.0 dashboard uses Kotlin and Jetpack Compose. The thread reader, editor and account tools retain Android Views and Room. This application uses `com.kidozh.discuzhub` and requires Android 8.0 or later.
+Native Android client for Discuz! X. The 6.1 dashboard uses Kotlin and Jetpack Compose. The thread reader, editor and account tools retain Android Views and Room. This application uses `com.kidozh.discuzhub` and requires Android 8.0 or later.
 
-Use JDK 17 and Android SDK 37. Run `./gradlew testDebugUnitTest assembleDebug` for a local build and `node --test test/*.mjs` for the Play submission tests. [Release and signing guide](docs/release.md) · [Current release notes](docs/releases/6.0.md).
+Use JDK 17 and Android SDK 37. Run `./gradlew testDebugUnitTest assembleDebug` for a local build and `node --test test/*.mjs` for the Play submission tests. [Release and signing guide](docs/release.md) · [Current release notes](docs/releases/6.1.md).
 
-Group, task and collection actions open the original site. Local notification checks can be delayed by Android. On-device translation and AI require compatible models. The screenshots below show the classic interface.
+Search, group messages, tasks, collections and portal articles now have native screens. Some forum-specific actions still open the original site. Local notification checks can be delayed by Android. On-device translation and AI require compatible models. The screenshots below show the classic interface.
 
 # Homepage
 

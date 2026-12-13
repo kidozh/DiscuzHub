@@ -112,14 +112,6 @@ interface DiscuzApiService {
         @Query("handlekey") pay: String
     ): Call<BuyThreadResult>
 
-    @POST("$DISCUZ_API_PATH?version=5&module=report&reportsubmit=true&rtype=post&inajax=1")
-    fun reportPost(
-        @Query("formhash") formhash: String,
-        @Query("rid") pid: Int,
-        @Query("report_select") option: String,
-        @Query("message") message: String
-    ): Call<ApiMessageActionResult>
-
     @get:GET("$DISCUZ_API_PATH?version=4&module=check")
     val checkResult: Call<AddCheckResult>
 

@@ -16,6 +16,14 @@ import com.kidozh.discuzhub.hub.changeNotices
 import com.kidozh.discuzhub.hub.chooseAlbum
 import com.kidozh.discuzhub.hub.SecurityAnswer
 import com.kidozh.discuzhub.hub.ReplyNotice
+import com.kidozh.discuzhub.hub.DiscuzApi
+import com.kidozh.discuzhub.hub.report
+import com.kidozh.discuzhub.hub.enableMentions
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import android.os.Handler
 import android.os.Looper
 import android.text.Html
@@ -125,6 +133,7 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         // getThreadComment();
         configureSwipeRefreshLayout()
         configureCommentBtn()
+        enableMentions(binding.bbsThreadDetailCommentEditText)
         configureSmileyLayout()
         configureChipGroup()
 
@@ -719,41 +728,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                 }
             }
         }
-        threadDetailViewModel.reportResultMutableLiveData.observe(this) { apiMessageActionResult: ApiMessageActionResult? ->
-            if (apiMessageActionResult != null) {
-                if (apiMessageActionResult.message != null) {
-                    if (apiMessageActionResult.message!!.key == "report_succeed") {
-                        Toasty.success(
-                            this,
-                            getString(
-                                R.string.discuz_api_message_template,
-                                apiMessageActionResult.message!!.key,
-                                apiMessageActionResult.message!!.content
-                            ),
-                            Toast.LENGTH_LONG
-                        ).show()
-                    } else {
-                        Toasty.error(
-                            this,
-                            getString(
-                                R.string.discuz_api_message_template,
-                                apiMessageActionResult.message!!.key,
-                                apiMessageActionResult.message!!.content
-                            ),
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                } else {
-                    Toasty.error(
-                        this,
-                        getString(R.string.api_message_return_null),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
-        }
-
-
         smileyViewModel.smileyResultLiveData.observe(this, Observer { it->
             if(it != null){
                 val smileyList = it.variables.smileyList
@@ -1267,13 +1241,29 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
             Toasty.warning(this, getString(R.string.report_login_required), Toast.LENGTH_LONG).show()
         } else {
             val fragmentManager = supportFragmentManager
-            val reportPostDialogFragment = ReportPostDialogFragment(post)
+            val reportPostDialogFragment = ReportPostDialogFragment().apply { arguments = Bundle().apply { putInt("pid", post.pid) } }
             reportPostDialogFragment.show(fragmentManager, ReportPostDialogFragment::class.java.simpleName)
         }
     }
 
+    private var reporting = false
+
     override fun onReportSubmit(pid: Int, reportReason: String, reportForOtherReason: Boolean) {
-        threadDetailViewModel.reportPost(pid, reportReason, reportForOtherReason)
+        val account = user ?: return
+        if (reporting) return
+        reporting = true
+        val zh = resources.configuration.locales[0].language == "zh"
+        val api = DiscuzApi(discuz!!, account.uid, client)
+        lifecycleScope.launch {
+            try {
+                runInterruptible(Dispatchers.IO) { api.report(tid, pid, fid, reportReason) }
+                Toasty.success(this@ThreadActivity, if (zh) "举报已提交" else "Report submitted", Toast.LENGTH_LONG).show()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Toasty.error(this@ThreadActivity, if (zh) "无法确认举报结果，请到原站核对" else "Report unconfirmed. Check the forum website.", Toast.LENGTH_LONG).show()
+            } finally { reporting = false }
+        }
     }
 
     override fun onRefreshBtnClicked() {

@@ -55,19 +55,28 @@ class DiscuzApi(val site: Discuz, val uid: Int?, client: OkHttpClient) {
     internal val http = client.newBuilder().followRedirects(false).retryOnConnectionFailure(false).build()
     val base = (site.base_url.trimEnd('/') + "/").toHttpUrl()
 
-    fun request(module: String, params: Map<String, String> = emptyMap(), version: Int = 4): JSONObject {
+    fun request(module: String, params: Map<String, String> = emptyMap(), version: Int = 4, body: Map<String, String>? = null): JSONObject {
         val url = base.newBuilder().addPathSegments("api/mobile/index.php")
             .addQueryParameter("version", version.toString()).addQueryParameter("module", module)
         params.forEach { (key, value) -> url.addQueryParameter(key, value) }
-        return http.newCall(Request.Builder().url(url.build()).build()).execute().use { response ->
+        val builder = Request.Builder().url(url.build())
+        if (body != null) {
+            val form = okhttp3.FormBody.Builder(encoding)
+            body.forEach { (name, value) -> form.add(name, value) }
+            builder.post(form.build())
+        }
+        return http.newCall(builder.build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             val root = JSONObject(response.body!!.string().trimStart('\uFEFF'))
             val vars = root.optJSONObject("Variables")
             val message = root.optJSONObject("Message")
             if (message != null && message.text("messageval").isNotEmpty()) {
+                val code = message.text("messageval").substringBefore("//")
+                if (code == "module_not_exists" || module == "check" && version == 5 && code == "param_error") throw MissingModule()
                 throw IOException(message.text("messagestr").ifBlank { message.text("messageval") })
             }
             if (module == "check") return@use root
+            if (module == "portalcomment" && root.has("commentlist")) return@use root
             if (vars == null) throw IOException(module)
             if (uid != null && vars.optInt("member_uid") != uid) throw ExpiredSession()
             vars
@@ -112,6 +121,7 @@ class DiscuzApi(val site: Discuz, val uid: Int?, client: OkHttpClient) {
 }
 
 class ExpiredSession : IOException()
+class MissingModule : IOException()
 
 fun entries(section: Section, vars: JSONObject): List<Entry> {
     val key = when (section) {
@@ -148,7 +158,7 @@ fun entries(section: Section, vars: JSONObject): List<Entry> {
                 val pm = bbsParseUtils.privateMessage(row.optInt("plid"), row.optInt("isnew") == 1,
                     title, row.optInt("touid"), row.optInt("pmid"), row.optInt("msgfromid"),
                     row.text("msgfrom"), row.text("message"), peer, row.text("vdateline"))
-                Entry(peer.ifBlank { title }, pm.message, unread = pm.isNew, chat = pm)
+                Entry(if (pm.toUid == 0 && title.isNotBlank()) title else peer.ifBlank { title }, pm.message, unread = pm.isNew, chat = pm)
             }
             Section.Public -> Entry(title, row.text("message"), link = "home.php?mod=space&do=pm&subop=viewg&pmid=${row.optInt("pmid")}")
             Section.Alerts, Section.Responses, Section.Mentions, Section.Comments -> {

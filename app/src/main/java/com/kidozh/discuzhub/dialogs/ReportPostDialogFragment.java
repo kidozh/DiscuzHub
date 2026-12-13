@@ -22,8 +22,7 @@ import es.dmoral.toasty.Toasty;
 
 public class ReportPostDialogFragment extends DialogFragment {
     private static String TAG = ReportPostDialogFragment.class.getSimpleName();
-    @NonNull
-    Post post;
+
 
     public interface ReportDialogListener {
         public void onReportSubmit(int pid,String reportReason,boolean reportForOtherReason);
@@ -33,9 +32,7 @@ public class ReportPostDialogFragment extends DialogFragment {
     DialogReportBinding binding;
 
 
-    public ReportPostDialogFragment(@NonNull Post post){
-        this.post = post;
-    }
+
 
 
     @NonNull
@@ -109,7 +106,9 @@ public class ReportPostDialogFragment extends DialogFragment {
                         reason = binding.reportInputReason.getText().toString();
                     }
 
-                    listener.onReportSubmit(post.pid,reason,isOtherChecked);
+                    binding.reportSubmitBtn.setEnabled(false);
+                    listener.onReportSubmit(requireArguments().getInt("pid"), reason, isOtherChecked);
+                    dismiss();
                 }
             }
         });

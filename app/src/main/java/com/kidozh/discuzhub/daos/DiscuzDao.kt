@@ -10,6 +10,9 @@ interface DiscuzDao {
     @Query("SELECT * FROM Discuz WHERE id=:id")
     fun findSite(id: Int): Discuz?
 
+    @Query("UPDATE Discuz SET version=:version WHERE id=:id AND base_url=:url AND version != :version AND :version > 0")
+    fun updateApiVersion(id: Int, url: String, version: Int)
+
     @get:Query("SELECT * FROM Discuz ORDER BY position,id ASC")
     val allForumInformations: LiveData<List<Discuz>>
 

@@ -1,10 +1,10 @@
 # DiscuzHub
 
-Discuz! X 原生 Android 客户端。6.0 使用 Kotlin 和 Jetpack Compose 构建首页，保留原生帖子阅读器、编辑器和 Room 本地数据。包名为 `com.kidozh.discuzhub`，支持 Android 8.0 及以上。
+Discuz! X 原生 Android 客户端。6.1 使用 Kotlin 和 Jetpack Compose 构建首页，保留原生帖子阅读器、编辑器和 Room 本地数据。包名为 `com.kidozh.discuzhub`，支持 Android 8.0 及以上。
 
-使用 JDK 17 和 Android SDK 37，执行 `./gradlew testDebugUnitTest assembleDebug` 构建调试版，执行 `node --test test/*.mjs` 测试商店提交流程。参见[构建和发布指南](docs/release.md)与[更新说明](docs/releases/6.0.md)。
+使用 JDK 17 和 Android SDK 37，执行 `./gradlew testDebugUnitTest assembleDebug` 构建调试版，执行 `node --test test/*.mjs` 测试商店提交流程。参见[构建和发布指南](docs/release.md)与[更新说明](docs/releases/6.1.md)。
 
-群组、任务、淘帖等详情及管理操作由论坛原站处理。本机通知检查可能受系统调度影响。翻译和本机 AI 需要兼容的设备和模型。下方截图为经典界面。
+高级搜索、群聊、任务、淘帖和门户文章已接入原生界面，部分论坛专属操作仍需打开原站。本机通知检查可能受系统调度影响。翻译和本机 AI 需要兼容的设备和模型。下方截图为经典界面。
 
 # 主页
 

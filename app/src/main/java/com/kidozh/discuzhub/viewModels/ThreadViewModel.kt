@@ -44,7 +44,6 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
     var threadPostResultMutableLiveData: MutableLiveData<ThreadResult?> = MutableLiveData(null)
     var secureInfoResultMutableLiveData: MutableLiveData<SecureInfoResult?> = MutableLiveData(null)
     var recommendResultMutableLiveData = MutableLiveData<ApiMessageActionResult?>(null)
-    var reportResultMutableLiveData = MutableLiveData<ApiMessageActionResult?>(null)
     var isFavoriteThreadMutableLiveData: LiveData<Boolean>? = null
     lateinit var favoriteThreadLiveData: LiveData<FavoriteThread?>
     var errorMessageMutableLiveData = MutableLiveData<ErrorMessage?>(null)
@@ -258,35 +257,6 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
             }
 
             override fun onFailure(call: Call<BuyThreadResult?>, t: Throwable) {
-                interactErrorMutableLiveData.postValue(ErrorMessage(getApplication<Application>().getString(R.string.discuz_network_failure_template),
-                        if (t.localizedMessage == null) t.toString() else t.localizedMessage))
-            }
-        })
-    }
-
-    fun reportPost(pid: Int, message: String, isOtherReason: Boolean) {
-        val retrofit = NetworkUtils.getRetrofitInstance(bbsInfo.base_url, client)
-        val service = retrofit.create(DiscuzApiService::class.java)
-        val formHashValue = formHash.value!!
-        val reportPostCall: Call<ApiMessageActionResult> = if (isOtherReason) {
-            service.reportPost(formHashValue, pid, getApplication<Application>().getString(R.string.report_option_others), message)
-        } else {
-            service.reportPost(formHashValue, pid, message, message)
-        }
-        reportPostCall.enqueue(object : Callback<ApiMessageActionResult?> {
-            override fun onResponse(call: Call<ApiMessageActionResult?>, response: Response<ApiMessageActionResult?>) {
-                if (response.isSuccessful && response.body() != null) {
-                    reportResultMutableLiveData.postValue(response.body())
-                } else {
-                    interactErrorMutableLiveData.postValue(ErrorMessage(response.code().toString(),
-                            getApplication<Application>().getString(R.string.discuz_network_unsuccessful,
-                                    response.message()
-                            )
-                    ))
-                }
-            }
-
-            override fun onFailure(call: Call<ApiMessageActionResult?>, t: Throwable) {
                 interactErrorMutableLiveData.postValue(ErrorMessage(getApplication<Application>().getString(R.string.discuz_network_failure_template),
                         if (t.localizedMessage == null) t.toString() else t.localizedMessage))
             }
