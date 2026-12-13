@@ -54,7 +54,7 @@ internal fun parsePollRules(form: Element, fid: Int, uid: Int): PollRules {
         .find(script)?.groupValues?.get(1)?.toIntOrNull() ?: error("No poll settings")
     require(max >= 2)
     val path = Regex.escape("misc.php?mod=swfupload&action=swfupload&operation=poll&fid=$fid")
-    val match = Regex("""upload_url\s*:\s*SITEURL\s*\+\s*['"]$path['"]\s*,\s*post_params\s*:\s*\{\s*['"]uid['"]\s*:\s*['"]$uid['"]\s*,\s*['"]hash['"]\s*:\s*['"]([a-fA-F0-9]{32})['"]\s*}([^}]+)""")
+    val match = Regex("""upload_url\s*:\s*SITEURL\s*\+\s*['"]$path['"]\s*,\s*post_params\s*:\s*\{\s*['"]uid['"]\s*:\s*['"]$uid['"]\s*,\s*['"]hash['"]\s*:\s*['"]([a-fA-F0-9]{32})['"]\s*\}([^}]+)""")
         .find(script)?.groupValues ?: return PollRules(max)
     val size = Regex("""file_size_limit\s*:\s*['"](\d+)['"]""").find(match[2])?.groupValues?.get(1)
         ?.toLongOrNull()?.takeIf { it > 0 }?.times(1024L)

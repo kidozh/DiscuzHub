@@ -10,6 +10,8 @@ import com.kidozh.discuzhub.activities.PublishActivity
 import com.kidozh.discuzhub.database.ThreadDraftDatabase
 import com.kidozh.discuzhub.entities.*
 import com.kidozh.discuzhub.hub.EditorDrafts
+import com.kidozh.discuzhub.hub.parsePollRules
+import org.jsoup.Jsoup
 import com.kidozh.discuzhub.utilities.ConstUtils
 import com.kidozh.discuzhub.viewModels.PostThreadViewModel
 import org.junit.Assert.*
@@ -20,6 +22,22 @@ import java.util.Date
 import kotlin.concurrent.thread
 
 class EditorFlowTest {
+    // Android uses ICU. A literal closing brace in a Java regex can fail only on device.
+    @Test fun parsesPollLimitsOnAndroidWithAndWithoutPictureSupport() {
+        val settings = """var maxoptions = parseInt("7");"""
+        fun form(script: String) = Jsoup.parse("<form id=postform><script>$settings $script</script></form>")
+        val plain = parsePollRules(form(""), 2, 7)
+        assertEquals(7, plain.max)
+        assertNull(plain.key)
+        val hash = "ab".repeat(16)
+        val picture = form("""var options = {
+            upload_url: SITEURL + 'misc.php?mod=swfupload&action=swfupload&operation=poll&fid=2',
+            post_params: {"uid":"7","hash":"$hash"}, file_size_limit: "64", file_types: "*.jpg;*.png" };
+        """)
+        assertTrue(parsePollRules(picture, 2, 7).imageAllowed("jpg", 65536))
+        assertNull(parsePollRules(picture, 2, 8).key)
+    }
+
     @Test fun replyRestoresEditorAndSavesCurrentTextUnderCorrectAccount() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val server = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))

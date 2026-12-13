@@ -17,9 +17,9 @@ node --test test/*.mjs
 
 ## GitHub Release
 
-1. 在 `app/build.gradle` 更新版本名和递增的版本号，确认 Google Play 中没有使用过这个版本号。在 `docs/releases/<版本名>.md` 填写本次 Android 变化，首行为 `# Discuz Hub 6.3 (53)` 这样的标题，正文不超过 500 字。
+1. 在 `app/build.gradle` 更新版本名和递增的版本号，确认 Google Play 中没有使用过这个版本号。在 `docs/releases/<版本名>.md` 填写本次 Android 变化，首行为 `# Discuz Hub 6.3 (54)` 这样的标题，正文不超过 500 字。
 2. 推送 master 后检查 Android 工作流。签名只使用 DiscuzHub 的 `SIGNING_KEY`、`KEY_STORE_PASSWORD`、`ALIAS` 和 `KEY_PASSWORD`。CI 检查包名、版本、APK 签名和 AAB 签名。
-3. 推送格式为 `v6.3+53` 的标签。CI 创建 GitHub Release 草稿，附 APK、AAB、SHA256SUMS 和 release.json。核对草稿的更新说明、校验值和覆盖安装结果。
+3. 推送格式为 `v6.3+54` 的标签。CI 创建 GitHub Release 草稿，附 APK、AAB、SHA256SUMS 和 release.json。核对草稿的更新说明、校验值和覆盖安装结果。
 4. 发布正式 Release 后，Play 作业校验附件与标签，使用同一份 AAB 提交 production 并回查审核状态。草稿和预发布不会提交。另有未完成的正式版时，脚本会停止，以免覆盖。
 
 ## Google Play 一次性配置
