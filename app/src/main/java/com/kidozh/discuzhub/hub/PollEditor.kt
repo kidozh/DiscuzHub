@@ -57,6 +57,8 @@ class PollEditor(private val activity: AppCompatActivity, private val button: Bu
         button.text = poll?.let { label("投票 · ", "Poll · ") + it.choices.size } ?: label("投票", "Poll")
     }
 
+    fun hasPoll() = poll != null
+
     fun store(data: String): String {
         val saved = poll ?: return data
         return JSONObject(data).put("poll", saved.encode()).toString()

@@ -2,12 +2,9 @@ package com.kidozh.discuzhub.activities;
 
 import android.app.Activity;
 import android.app.ProgressDialog;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -24,10 +21,8 @@ import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
-import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.lifecycle.Observer;
@@ -71,7 +66,6 @@ import com.kidozh.discuzhub.viewModels.PostThreadViewModel;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
@@ -112,8 +106,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
     private ProgressDialog uploadDialog;
     private User bbsPersonInfo;
 
-    Uri curOutputFileUri;
-    String curOutputFilePath;
+    private File cameraFile;
 
     Forum forum;
     private bbsColorPicker myColorPicker;
@@ -139,6 +132,10 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
         setContentView(binding.getRoot());
 
         postThreadViewModel = new ViewModelProvider(this).get(PostThreadViewModel.class);
+        if (savedInstanceState != null) {
+            String name = savedInstanceState.getString("capture");
+            if (name != null && name.matches("photo-[0-9]+[.]jpg")) cameraFile = new File(getCacheDir(), "capture/" + name);
+        }
         configureIntentData();
         if (isFinishing()) return;
         configureToolbar();
@@ -147,7 +144,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
         //binding.bbsPostThreadEditBarLinearLayout = (HorizontalScrollView) binding.bbsPostThreadEditorBar;
 
-        if (threadCategoryMapper == null){
+        if (threadCategoryMapper == null || threadCategoryMapper.isEmpty()){
             binding.bbsPostThreadCateSpinner.setVisibility(View.GONE);
         }
         else {
@@ -541,7 +538,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
         if (sent) return;
         ThreadDraft draft = readEditor();
         dirty = false;
-        if (!explicit && draft.getId() == 0 && !draft.editorData.contains("\"poll\"") && draft.subject.trim().isEmpty() && draft.content.trim().isEmpty()
+        if (!explicit && draft.getId() == 0 && (poll == null || !poll.hasPoll()) && draft.subject.trim().isEmpty() && draft.content.trim().isEmpty()
                 && draft.voiceClip == null && postThreadViewModel.uploadAttachmentListLiveData.getValue().isEmpty()) return;
         String stamp = getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM, Locale.getDefault()).format(draft.lastUpdateAt);
         EditorDrafts.save(this, draft, ok -> {
@@ -592,144 +589,70 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                     .replace("\\","");
             handler.insertSmiley(decodeStr,a);
         });
-        Spinner setSize = findViewById(R.id.action_text_size);
-        setSize.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> adapterView, View view, int i, long l) {
-                //[size=7][/size]
-                if (binding.bbsPostThreadMessage == null || (binding.bbsPostThreadMessage.getText().length() <= 0 && i == 0)) {
-                    return;
-                }
-                handleInsert("[size=" + (i + 1) + "][/size]");
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> adapterView) {
-
-            }
-        });
-
+        editorBarBinding.actionTextSize.setOnClickListener(v ->
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.editor_font_size)
+                        .setItems(R.array.bbs_font_size, (dialog, index) -> handleInsert("[size=" + (index + 1) + "][/size]"))
+                        .show());
         myColorPicker.setListener((pos, v, color) -> handleInsert("[color=" + color + "][/color]"));
-
-        handler = new EmotionInputHandler(binding.bbsPostThreadMessage, (enable, s) -> {
-
-        });
     }
 
-    private Uri lastFile;
-
-    private Uri getCaptureImageOutputUri() {
-        String timeStamp = getDateTimeInstance().format(new Date());
-        String imageFileName = getString(R.string.bbs_post_image_name,timeStamp);
-        File storageDir = getExternalCacheDir();
-        Uri outputFileUri = null;
-        if (storageDir != null) {
-            File image = null;
-            try {
-                image = File.createTempFile(imageFileName, ".jpg", storageDir);
-                curOutputFilePath = image.getAbsolutePath();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-            outputFileUri = Uri.fromFile(image);
-        }
-        lastFile = outputFileUri;
-        return outputFileUri;
+    @Override protected void onSaveInstanceState(Bundle state) {
+        if (cameraFile != null) state.putString("capture", cameraFile.getName());
+        super.onSaveInstanceState(state);
     }
 
-    public Intent getPickImageChooserIntent() {
-        // Determine Uri of camera image to save.
+    private Uri captureUri() {
+        return androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".attachments", cameraFile);
+    }
 
-        Uri outputFileUri = getCaptureImageOutputUri();
-        curOutputFileUri = outputFileUri;
-        List<Intent> allIntents = new ArrayList<>();
-        PackageManager packageManager = getPackageManager();
-
-        // collect all camera intents
-        Intent captureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-        List<ResolveInfo> listCam = packageManager.queryIntentActivities(captureIntent, 0);
-        for (ResolveInfo res : listCam) {
-            Intent intent = new Intent(captureIntent);
-            intent.setComponent(new ComponentName(res.activityInfo.packageName, res.activityInfo.name));
-            intent.setPackage(res.activityInfo.packageName);
-            // to get raw picture
-            if (outputFileUri != null) {
-                curOutputFileUri = outputFileUri;
-                intent.putExtra(MediaStore.EXTRA_OUTPUT, outputFileUri);
+    private Intent getPickImageChooserIntent() {
+        Intent gallery = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        Intent chooser = Intent.createChooser(gallery, getString(R.string.bbs_post_thread_choose_a_picture));
+        File dir = new File(getCacheDir(), "capture");
+        try {
+            if (dir.isDirectory() || dir.mkdirs()) {
+                cameraFile = File.createTempFile("photo-", ".jpg", dir);
+                Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                        .putExtra(MediaStore.EXTRA_OUTPUT, captureUri())
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Parcelable[]{camera});
             }
-            allIntents.add(intent);
+        } catch (IOException ignored) {
+            cameraFile = null;
         }
-
-        // collect all gallery intents
-        Intent galleryIntent = new Intent(Intent.ACTION_GET_CONTENT);
-        galleryIntent.setType("image/*");
-        List<ResolveInfo> listGallery = packageManager.queryIntentActivities(galleryIntent, 0);
-        for (ResolveInfo res : listGallery) {
-            Intent intent = new Intent(galleryIntent);
-            intent.setComponent(new ComponentName(res.activityInfo.packageName, res.activityInfo.name));
-            intent.setPackage(res.activityInfo.packageName);
-            allIntents.add(intent);
-        }
-
-        // the main intent is the last in the list (fucking android) so pickup the useless one
-        Intent mainIntent = allIntents.get(allIntents.size() - 1);
-        for (Intent intent : allIntents) {
-            if ("com.android.documentsui.DocumentsActivity".equals(intent.getComponent().getClassName())) {
-                mainIntent = intent;
-                break;
-            }
-        }
-        allIntents.remove(mainIntent);
-
-        // Create a chooser from the main intent
-        Intent chooserIntent = Intent.createChooser(mainIntent, getString(R.string.bbs_post_thread_choose_a_picture));
-
-        // Add all other intents
-        chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS, allIntents.toArray(new Parcelable[allIntents.size()]));
-
-        return chooserIntent;
+        return chooser;
     }
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-
-        if (resultCode == Activity.RESULT_OK && requestCode == ConstUtils.REQUEST_CODE_PICK_A_PICTURE) {
-            Bitmap bitmap = null;
-            if (getPickImageResultUri(data) != null) {
-                Uri picUri = getPickImageResultUri(data);
-                try {
-                    bitmap = MediaStore.Images.Media.getBitmap(this.getContentResolver(), picUri);
-                } catch (IOException e) {
-                    e.printStackTrace();
+        if (requestCode == ConstUtils.REQUEST_CODE_PICK_A_PICTURE) {
+            try {
+                if (resultCode != Activity.RESULT_OK) return;
+                Uri image = data == null ? null : data.getData();
+                if (image == null && cameraFile != null && cameraFile.length() > 0) image = captureUri();
+                if (image == null || !"content".equals(image.getScheme())) throw new IOException();
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inJustDecodeBounds = true;
+                try (InputStream input = getContentResolver().openInputStream(image)) {
+                    BitmapFactory.decodeStream(input, null, options);
                 }
-            } else {
-                if(data!=null && data.hasExtra("data")){
-
-                    // bitmap = (Bitmap) data.getExtras().get("data");
-                    bitmap = data.getParcelableExtra("data");
+                options.inJustDecodeBounds = false;
+                options.inSampleSize = 1;
+                while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > 3072) {
+                    options.inSampleSize *= 2;
                 }
-                else {
-                    if(curOutputFilePath !=null){
-                        try{
-                            FileInputStream mFis = new FileInputStream(curOutputFilePath);
-                            //通过输入流得到bitmap
-                            bitmap = BitmapFactory.decodeStream(mFis);
-                            mFis.close();
-                        }
-                        catch (Exception e){
-                            e.printStackTrace();
-                        }
-                    }
-
-
-
-
+                try (InputStream input = getContentResolver().openInputStream(image)) {
+                    Bitmap bitmap = BitmapFactory.decodeStream(input, null, options);
+                    if (bitmap == null) throw new IOException();
+                    uploadImage(bitmap);
                 }
-
-            }
-            if (bitmap != null) {
-                uploadImage(bitmap);
+            } catch (IOException | RuntimeException error) {
+                Toasty.error(this, getString(R.string.can_not_find_a_file), Toast.LENGTH_SHORT).show();
+            } finally {
+                if (cameraFile != null) cameraFile.delete();
+                cameraFile = null;
             }
         }
         else if(resultCode == Activity.RESULT_OK && requestCode == ConstUtils.REQUEST_CODE_UPLOAD_ATTACHMENT){
@@ -871,15 +794,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         bm.compress(Bitmap.CompressFormat.JPEG, 100, baos);
         return baos.toByteArray();
-    }
-
-    public Uri getPickImageResultUri(Intent data) {
-        boolean isCamera = true;
-        if (data != null) {
-            String action = data.getAction();
-            isCamera = action != null && action.equals(MediaStore.ACTION_IMAGE_CAPTURE);
-        }
-        return isCamera ? lastFile : data.getData();
     }
 
     private void configureToolbar(){
