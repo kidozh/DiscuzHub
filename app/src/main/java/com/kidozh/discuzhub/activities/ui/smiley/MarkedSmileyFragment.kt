@@ -13,7 +13,6 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import android.graphics.drawable.Drawable
-import android.util.Log
 import android.view.View
 import android.widget.ImageView
 import androidx.fragment.app.Fragment
@@ -70,7 +69,6 @@ class MarkedSmileyFragment : Fragment() {
                 }))
         binding.smileyRecyclerview.adapter = getAnimatedAdapter(requireContext(), adapter)
         model.latestSmileyListLiveData.observe(viewLifecycleOwner,{
-            Log.d(TAG,"GET latest smiley "+it)
             adapter.setsmileys(it)
             if(it.isEmpty()){
                 binding.emptyPage.visibility = View.VISIBLE
@@ -88,7 +86,6 @@ class MarkedSmileyFragment : Fragment() {
             return
         }
         val name = adapter.smileys!![position].code
-        Log.d(TAG, "get name $name")
         mListener?.onSmileyPress(name,d)
     }
 

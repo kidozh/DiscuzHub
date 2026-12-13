@@ -9,7 +9,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.os.Parcelable;
-import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 
@@ -73,7 +72,6 @@ public class UploadAttachmentDialogFragment extends BottomSheetDialogFragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        Log.d(TAG," view is created");
 
 
     }
@@ -93,8 +91,6 @@ public class UploadAttachmentDialogFragment extends BottomSheetDialogFragment {
             @Override
             public void onCheckedChanged(ChipGroup group, int checkedId) {
 
-
-                Log.d(TAG, "get position "+checkedId);
                 PostParameterResult postParameterResult = viewModel.getThreadPostParameterResultMutableLiveData().getValue();
 
                 if(postParameterResult !=null){
@@ -142,13 +138,11 @@ public class UploadAttachmentDialogFragment extends BottomSheetDialogFragment {
             }
         });
         Context context = getContext();
-        Log.d(TAG,"bind view model");
         viewModel.getThreadPostParameterResultMutableLiveData().observe(this, new Observer<PostParameterResult>() {
             @Override
             public void onChanged(PostParameterResult postParameterResult) {
                 PostParameterResult.UploadSize uploadSize = postParameterResult.permissionVariables.allowPerm.uploadSize;
                 List<String> allowableType = uploadSize.getAllowableFileSuffix();
-                Log.d(TAG,"get all allowable list "+allowableType.size());
                 // add to chip group
                 for(String type : allowableType){
                     Chip typeChip = new Chip(context);

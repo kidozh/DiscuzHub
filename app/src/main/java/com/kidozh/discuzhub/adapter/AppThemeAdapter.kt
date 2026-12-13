@@ -2,7 +2,6 @@ package com.kidozh.discuzhub.adapter
 
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -46,7 +45,6 @@ class AppThemeAdapter: RecyclerView.Adapter<AppThemeAdapter.AppThemeViewHolder>(
 
     override fun onBindViewHolder(holder: AppThemeViewHolder, position: Int) {
         val appTheme = appThemeList[position]
-        Log.d(TAG,"GET theme position "+position)
 
         val gradientDrawable = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,

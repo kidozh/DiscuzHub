@@ -71,7 +71,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
         configureIntentData()
         bindViewModel()
         configureActionBar()
-        Log.d(TAG, "Get bbs information $discuz")
         initLiveData()
 
         configureFab()
@@ -113,7 +112,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
             }
         }
         forumViewModel.networkState.observe(this) { integer: Int ->
-            Log.d(TAG, "Network state changed $integer")
             when (integer) {
                 ConstUtils.NETWORK_STATUS_LOADING -> {
                     binding.bbsForumInfoSwipeRefreshLayout.isRefreshing = true
@@ -151,7 +149,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
         forumViewModel.errorMessageMutableLiveData.observe(
             this
         ) { errorMessage: ErrorMessage? ->
-            Log.d(TAG, "recv error message $errorMessage")
             if (errorMessage != null) {
                 Toasty.error(
                     applicationContext,
@@ -169,7 +166,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
         forumViewModel.displayForumResultMutableLiveData.observe(
             this
         ) { forumResult -> // deal with sublist
-            Log.d(TAG, "GET result $forumResult")
             if(forumResult != null && forumResult.forumVariables.forum.redirectURL.isNotBlank()){
                 // redirect to this
                     val redirectURL = forumResult.forumVariables.forum.redirectURL
@@ -188,7 +184,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
 
             }
             if (forumResult != null) {
-                Log.d(TAG, "GET sublist size " + forumResult.forumVariables.subForumLists.size)
                 subForumAdapter.setSubForumInfoList(forumResult.forumVariables.subForumLists)
                 val forum = forumResult.forumVariables.forum
                 this@ForumActivity.forum = forum
@@ -199,9 +194,7 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
             }
         }
         forumViewModel.favoriteForumLiveData!!.observe(this, { favoriteForum: FavoriteForum? ->
-            Log.d(TAG, "Detecting change favorite forum $favoriteForum")
             if (favoriteForum != null) {
-                Log.d(TAG, "favorite forum id " + favoriteForum.id)
             }
             invalidateOptionsMenu()
         })
@@ -229,7 +222,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
     private fun recordViewHistory(forum: Forum) {
 
         val recordHistory = UserPreferenceUtils.viewHistoryEnabled(this)
-        Log.i(TAG,"Record view history ? ${recordHistory}")
 
         if (recordHistory) {
             // check if it exsit before
@@ -289,7 +281,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
                                 .value!!.forumVariables.threadTypeInfo!!.idNameMap as Serializable
                         )
                     }
-                    Log.d(TAG, "You pass fid name" + forum.name)
                     startActivity(intent)
                 } else {
                     Toasty.info(
@@ -346,10 +337,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
                     val loading =
                         forumViewModel.networkState.value == ConstUtils.NETWORK_STATUS_LOADING
                     val loadAllOnce = forumViewModel.loadAllNoticeOnce.value!!
-                    Log.d(
-                        TAG,
-                        "load all " + hasLoadAll + " page " + forumViewModel.forumStatusMutableLiveData.value!!.page
-                    )
                     if (hasLoadAll) {
                         if (!loadAllOnce) {
                             Toasty.success(
@@ -436,7 +423,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
                 intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
                 intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
                 intent.putExtra(ConstUtils.PASS_URL_KEY, currentUrl)
-                Log.d(TAG, "Inputted URL $currentUrl")
                 startActivity(intent)
                 true
             }
@@ -449,7 +435,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
             }
             R.id.bbs_forum_nav_show_in_external_browser -> {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(currentUrl))
-                Log.d(TAG, "Inputted URL $currentUrl")
                 if (intent.resolveActivity(packageManager) != null) {
                     startActivity(intent)
                 }
@@ -497,7 +482,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
                     // save it to the database
                     // boolean isFavorite = threadDetailViewModel.isFavoriteThreadMutableLiveData.getValue();
                     val favoriteForumInDB = forumViewModel.favoriteForumLiveData!!.value
-                    Log.d(TAG, "Get db favorite formD $favoriteForumInDB")
                     val isFavorite = favoriteForumInDB != null
                     if (isFavorite) {
                         if (favoriteForumInDB != null) {
@@ -528,7 +512,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
         Thread{
             val dao = getInstance(applicationContext).dao
             val viewHistories = dao.getViewHistoryByBBSIdAndFid(viewHistory.belongedBBSId, viewHistory.fid)
-            Log.d(TAG,"Recv history ${viewHistories} ${viewHistories.size}")
             if (viewHistories == null || viewHistories.size == 0) {
                 runOnUiThread{
                     forumRuleFragment.show(
@@ -563,7 +546,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
         val favoriteForum = forumViewModel.favoriteForumLiveData!!.value
         val isFavorite = favoriteForum != null
-        Log.d(TAG, "Triggering favorite status $isFavorite $favoriteForum")
         if (!isFavorite) {
             menu.findItem(R.id.bbs_favorite).icon =
                 ContextCompat.getDrawable(this, R.drawable.ic_not_favorite_24px)
@@ -609,13 +591,11 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
                 application
             )
         ) {
-            Log.d(TAG, "Favorite formhash " + result.forumVariables.formHash)
             if (favorite) {
                 favoriteForumActionResultCall = service.favoriteForumActionResult(
                     result.forumVariables.formHash, favoriteForum.idKey, description
                 )
             } else {
-                Log.d(TAG, "Favorite id " + favoriteForum.favid)
                 if (favoriteForum.favid == 0) {
                     // just remove it from database
                 } else {
@@ -632,10 +612,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
         Thread{
             if (favoriteForumActionResultCall != null) {
                 try {
-                    Log.d(
-                        TAG,
-                        "request favorite url ${favoriteForumActionResultCall.request()}"
-                    )
                     val response = favoriteForumActionResultCall.execute()
                     //Log.d(TAG,"get response "+response.raw().body().string());
                     if (response.isSuccessful && response.body() != null) {
@@ -682,7 +658,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
                                 favoriteForum.idKey
                             )
                             //dao.delete(favoriteThread);
-                            Log.d(TAG, "Just remove it from database " + favoriteForum.idKey)
                             favoriteResult =false
                         }
                     }
@@ -708,7 +683,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
                             favoriteForum.idKey
                         )
                         //dao.delete(favoriteThread);
-                        Log.d(TAG, "Just remove it from database " + favoriteForum.idKey)
                         favoriteResult = false
                     }
                 }
@@ -729,7 +703,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
                         favoriteForum.idKey
                     )
                     //dao.delete(favoriteThread);
-                    Log.d(TAG, "Just remove it from database " + favoriteForum.idKey)
                     favoriteResult = false
                 }
             }
@@ -788,7 +761,6 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
 
     override fun adminThread(thread: Thread) {
         // trigger admin dialog ?
-        Log.d(TAG,"Long press ${thread}, ${variableResults.moderator} ${forumViewModel.displayForumResultMutableLiveData.value?.forumVariables?.moderator}" )
         VibrateUtils.vibrateForError(this)
         if(forumViewModel.displayForumResultMutableLiveData.value?.forumVariables?.moderator?.equals(true) == true && user!= null){
             val adminThreadDialogFragment = AdminThreadDialogFragment(discuz!!, user!!, forumViewModel.displayForumResultMutableLiveData.value!!.forumVariables.forum.fid,thread, forumViewModel.displayForumResultMutableLiveData.value!!.forumVariables.formHash)

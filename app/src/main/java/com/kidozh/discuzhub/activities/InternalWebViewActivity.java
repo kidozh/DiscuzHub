@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -79,26 +78,8 @@ public class InternalWebViewActivity extends BaseStatusActivity {
         webSettings.setJavaScriptCanOpenWindowsAutomatically(true);
         webSettings.setLoadsImagesAutomatically(true);
         cookieClient = new cookieWebViewClient();
-        cookieClient.cookieManager.setAcceptThirdPartyCookies(binding.webview,true);
-        // set cookie
-        HttpUrl currentHttpUrl = HttpUrl.parse(startURL);
-        if(currentHttpUrl!=null){
-            List<Cookie> cookies = client.cookieJar().loadForRequest(currentHttpUrl);
-            for(int i=0;i<cookies.size();i++){
-                Cookie cookie = cookies.get(i);
-                String value = cookie.name() + "=" + cookie.value();
-                cookieClient.cookieManager.setCookie(cookie.domain(),value);
-
-                Log.d(TAG,"Cookie "+cookie.domain()+" val "+value);
-            }
-        }
-
-
         binding.webview.setWebViewClient(cookieClient);
-
-        binding.webview.loadUrl(startURL);
-
-
+        com.kidozh.discuzhub.utilities.ForumWebSession.open(binding.webview, client, startURL);
 
     }
 

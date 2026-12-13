@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.lifecycle.Observer
@@ -122,7 +121,6 @@ class AddIntroActivity : BaseStatusActivity(), OnClickSuggestionListener {
                 val splitString = urlString.split("/").toTypedArray()
                 if (splitString.size >= 3) {
                     var pathPrefix = splitString[0] + "/" + splitString[1] + "/" + splitString[2]
-                    Log.d(TAG, "Path prefix $pathPrefix")
                     suggestURLInfoList.add(SuggestURLInfo(pathPrefix, getString(R.string.bbs_url_suggestion_host), false))
                     for (i in 3 until splitString.size) {
                         pathPrefix += "/" + splitString[i]

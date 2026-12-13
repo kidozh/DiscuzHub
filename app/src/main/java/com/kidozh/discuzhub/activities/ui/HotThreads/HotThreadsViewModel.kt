@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.activities.ui.HotThreads
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import com.kidozh.discuzhub.R
@@ -53,7 +52,6 @@ class HotThreadsViewModel(application: Application?) : AndroidViewModel(applicat
         val retrofit = NetworkUtils.getRetrofitInstance(bbsInfo.base_url, client)
         val service = retrofit.create(DiscuzApiService::class.java)
         val displayThreadsResultCall = service.hotThreadResult(page)
-        Log.d(TAG, "Get hot thread page " + page + " url ${displayThreadsResultCall.request()}")
         displayThreadsResultCall.enqueue(object : Callback<DisplayThreadsResult?> {
             override fun onResponse(call: Call<DisplayThreadsResult?>, response: Response<DisplayThreadsResult?>) {
                 if (response.isSuccessful && response.body() != null) {

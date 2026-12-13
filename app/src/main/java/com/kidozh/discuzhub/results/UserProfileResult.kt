@@ -1,6 +1,5 @@
 package com.kidozh.discuzhub.results
 
-import android.util.Log
 import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
@@ -37,7 +36,6 @@ class UserProfileResult : BaseResult() {
         val extendCredits: List<extendCredit?>
             get() {
                 val extendCreditList: MutableList<extendCredit?> = ArrayList()
-                Log.d(TAG, "GET extend credit hash map $extendCreditMap $space")
                 if (space != null && extendCreditMap != null) {
                     val creditIndexKey = extendCreditMap!!.keys
                     for (creditIndex in creditIndexKey) {

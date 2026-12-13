@@ -6,7 +6,6 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.text.Html
 import android.text.SpannableString
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -62,7 +61,6 @@ class PrivateMessageAdapter(var discuz: Discuz, var userBriefInfo: User) :
         holder.privateMessageContent.text = privateM.message
         val timeSp = Html.fromHtml(privateM.vdateLine)
         if (privateM.isNew) {
-            Log.d(TAG, "THIS IS NEW PRIVATE MESSAGE " + privateM.message)
             val badgeDrawable = BadgeDrawable.create((context)!!)
             badgeDrawable.number = 1
             badgeDrawable.isVisible = true

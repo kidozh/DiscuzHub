@@ -14,7 +14,6 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
-import android.util.Log;
 import android.view.View;
 
 import com.kidozh.discuzhub.R;
@@ -61,7 +60,6 @@ public class SplashScreenActivity extends BaseStatusActivity {
 
 
     private void registerWorkManager(){
-        Log.d(TAG,"Register work");
 
         // Create a Constraints object that defines when the task should run
 
@@ -76,7 +74,6 @@ public class SplashScreenActivity extends BaseStatusActivity {
 
                 .getforumUserBriefInfoDao()
                 .getAllUser();
-        Log.d(TAG,"ALL USER "+allUsers.size());
         // sync frequency test
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this) ;
         String syncFreq = prefs.getString(getString(R.string.preference_key_sync_time),"30min");
@@ -122,7 +119,6 @@ public class SplashScreenActivity extends BaseStatusActivity {
                     .putInt(ConstUtils.WORK_MANAGER_PASS_USER_ID_KEY, userBriefInfo.getId())
                     .build();
             // start periodic work
-            Log.d(TAG,"Register notification "+userBriefInfo.username);
 
             PeriodicWorkRequest saveRequest =
                     new PeriodicWorkRequest.Builder(PushUserNotificationWork.class, periodicFreq, TimeUnit.MINUTES)
@@ -208,7 +204,6 @@ public class SplashScreenActivity extends BaseStatusActivity {
 
 
         if(agreedVersion.equals(currentVersion)){
-            Log.d(TAG,"ARGEEMENT EQUALS "+agreedVersion);
             enterMainActivity();
         }
 

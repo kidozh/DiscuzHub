@@ -9,7 +9,7 @@ version = re.search(r'versionName = "([^"]+)"', gradle)[1]
 build = re.search(r'versionCode = (\d+)', gradle)[1]
 tag = f"v{version}+{build}"
 notes = Path(f"docs/releases/{version}.md").read_text().strip().splitlines()
-if notes[0] != f"# Discuz Hub {version} ({build})" or os.getenv("RELEASE_TAG", tag) != tag:
+if notes[0] != f"# Discuz Hub {version} ({build})" or (os.getenv("RELEASE_TAG") or tag) != tag:
     raise SystemExit("Version, tag and release notes must match")
 body = "\n".join(notes[1:]).strip()
 if not 0 < len(body) <= 500:

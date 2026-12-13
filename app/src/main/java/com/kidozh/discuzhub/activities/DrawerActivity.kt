@@ -7,7 +7,6 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.PersistableBundle
-import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -128,7 +127,6 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
                     val currentBBSInfo = Discuzs[i]
                     NotificationUtils.createUsersUpdateChannel(applicationContext)
                     //URLUtils.setBBS(currentBBSInfo);
-                    Log.d(TAG, "Load url " + URLUtils.getBBSLogoUrl(currentBBSInfo.base_url))
                     val bbsProfile = ProfileDrawerItem().apply {
                         identifier = currentBBSInfo.id.toLong()
                         name = StringHolder(currentBBSInfo.site_name)
@@ -175,7 +173,6 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
             }
 
             headerView.addProfiles(addBBSProfile)
-            Log.d(TAG, "Add a bbs profile")
             // manage bbs
             if (Discuzs != null && Discuzs.isNotEmpty()) {
                 val manageBBSProfile = ProfileSettingDrawerItem().apply {
@@ -192,11 +189,9 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
             // clear it first
             // drawerResult.removeAllItems();
             binding.materialDrawerSliderView.itemAdapter.clear()
-            Log.d(TAG, "get forumUsers $forumUserBriefInfos")
             if (forumUserBriefInfos != null) {
                 for (i in forumUserBriefInfos.indices) {
                     val userBriefInfo = forumUserBriefInfos[i]
-                    Log.d(TAG, "Getting user brief info " + userBriefInfo.username)
                     val uid = userBriefInfo.uid
                     var avatar_num = uid % 16
                     if (avatar_num < 0) {
@@ -360,7 +355,6 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
 
                 )
                 if (forumUserBriefInfos == null || forumUserBriefInfos.size == 0) {
-                    Log.d(TAG, "Trigger igcontive mode")
                     binding.materialDrawerSliderView.setSelection(
                         MODE_USER_IGCONGTIVE,
                         true
@@ -381,15 +375,12 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
                     .getforumUserBriefInfoDao()
                     .getAllUserByBBSID(id)
                 allUsersInCurrentBBSLiveData.observe(this) { Users: List<User?> ->
-                    Log.d(TAG, "Updating " + id + " users information " + Users.size)
                     viewModel.forumUserListMutableLiveData.postValue(Users)
                 }
                 // updating history number
                 Thread {
                     val historyCount =
                         ViewHistoryDatabase.getInstance(application).dao.getViewHistoryCount(id)
-                    Log.d(TAG, "GET History count " + historyCount)
-
 
                     runOnUiThread {
                         val viewHistory = PrimaryDrawerItem().apply {
@@ -442,7 +433,6 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
         headerView = AccountHeaderView(activity)
         headerView.onAccountHeaderListener = label@{ _ : View?, iProfile: IProfile, _ : Boolean? ->
             val bbsId = iProfile.identifier
-            Log.d(TAG, "profile changed " + bbsId + " name " + iProfile.name)
             if (bbsId > 0) {
                 // change view model
                 val allBBSList = viewModel.allBBSInformationMutableLiveData.value
@@ -477,7 +467,6 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
         headerView.attachToSliderView(binding.materialDrawerSliderView)
         binding.materialDrawerSliderView.onDrawerItemClickListener = label@{ _: View?, iDrawerItem: IDrawerItem<*>, _ : Int? ->
             val id = iDrawerItem.identifier
-            Log.d(TAG, "Drawer id $id")
             if (id > 0) {
                 val userBriefInfos = viewModel.forumUserListMutableLiveData.value
                 if (userBriefInfos == null) {
@@ -506,7 +495,6 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
                     FUNC_ADD_AN_ACCOUNT -> {
                         val intent = Intent(activity, LoginActivity::class.java)
                         val forumInfo = viewModel.currentBBSInformationMutableLiveData.value
-                        Log.d(TAG, "ADD A account $forumInfo")
                         if (forumInfo != null) {
                             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, forumInfo)
                             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, null as User?)
@@ -708,13 +696,11 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
         }
         user = viewModel.currentForumUserBriefInfoMutableLiveData.value
         if (user == null) {
-            Log.d(TAG, "Current incognitive user $user")
             binding.bbsPortalNavViewpager.adapter = AnonymousViewPagerAdapter(this)
             binding.bbsPortalNavView.menu.clear()
             binding.bbsPortalNavView.inflateMenu(R.menu.bottom_incognitive_nav_menu)
         } else {
             // use fragment transaction instead
-            Log.d(TAG, "Current incognitive user " + user!!.username)
             binding.bbsPortalNavViewpager.adapter = UserViewPagerAdapter(this)
             binding.bbsPortalNavView.menu.clear()
             binding.bbsPortalNavView.inflateMenu(R.menu.bottom_nav_menu)
@@ -783,7 +769,6 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
                 binding.bbsPortalNavView.removeBadge(R.id.navigation_notifications)
             }
         } else {
-            Log.d(TAG, "set notification num $i")
             val badgeDrawable = binding.bbsPortalNavView.getOrCreateBadge(R.id.navigation_notifications)
             badgeDrawable.number = i
         }
@@ -810,7 +795,6 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         val id = item.itemId
-        Log.d(TAG, "You pressed id $id")
         return if (id == android.R.id.home) {
             finishAfterTransition()
             false
@@ -865,9 +849,7 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
 
 
     override fun setNotificationsNum(notificationsNum: noticeNumInfo) {
-        Log.d(TAG, "Notification fragment $notificationsFragment notification $notificationsNum")
 
-        Log.d(TAG, "notification number " + notificationsNum.allNoticeInfo)
         if (notificationsFragment != null) {
             notificationsFragment!!.renderTabNumber(notificationsNum)
         }

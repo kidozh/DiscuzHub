@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.adapter;
 
 import android.content.Context;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -125,7 +124,6 @@ public class UrlSuggestionAdapter extends RecyclerView.Adapter<UrlSuggestionAdap
         }
         Call call = client.newCall(request);
 
-        Log.d(TAG,"Query check URL "+query_url);
         call.enqueue(new Callback() {
 
             @Override
@@ -148,7 +146,6 @@ public class UrlSuggestionAdapter extends RecyclerView.Adapter<UrlSuggestionAdap
                 String s;
                 if(response.isSuccessful() && response.body()!=null){
                     s = response.body().string();
-                    Log.d(TAG,"check response " +s);
                     AddCheckResult checkResult = bbsParseUtils.parseCheckInfoResult(s);
                     if(checkResult != null && !checkResult.getSiteName().equals("")){
                         holder.checkProgressbar.post(new Runnable() {

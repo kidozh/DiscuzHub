@@ -4,7 +4,6 @@ import android.app.Dialog
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -35,7 +34,6 @@ class AdminThreadDialogFragment(var discuz: Discuz,
         binding = DialogAdminThreadBinding.inflate(layoutInflater)
         dialog.setContentView(binding.root)
         dialog.setTitle(getString(R.string.admin_thread_title, thread.subject))
-        Log.d(TAG,"Create dialog")
         return dialog
     }
 
@@ -57,7 +55,6 @@ class AdminThreadDialogFragment(var discuz: Discuz,
     }
 
     fun bindViewModel(){
-        Log.d(TAG,"Bind view model")
         viewModel = ViewModelProvider(this)[AdminThreadViewModel::class.java]
         viewModel.initParameter(discuz, user, fid, thread, formhash)
         viewModel.loadingStatusMutableLiveData.observe(viewLifecycleOwner,{
@@ -108,7 +105,6 @@ class AdminThreadDialogFragment(var discuz: Discuz,
         binding.pinCheckbox.setOnCheckedChangeListener { _, isChecked ->
             val adminStatus: AdminThreadViewModel.AdminStatus = viewModel.adminStatusMutableLiveData.value!!
             adminStatus.operatePin = isChecked
-            Log.d(TAG,"get pin status ${isChecked}")
             viewModel.adminStatusMutableLiveData.postValue(adminStatus)
         }
 

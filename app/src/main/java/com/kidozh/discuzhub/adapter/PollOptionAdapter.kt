@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -66,7 +65,6 @@ class PollOptionAdapter : RecyclerView.Adapter<PollOptionAdapter.ViewHolder>() {
         if (!colorString!!.startsWith("#")) {
             colorString = "#$colorString"
         }
-        Log.d(TAG, "color $colorString")
         val colorDrawable = ColorDrawable(Color.parseColor(colorString))
         holder.pollOptionProgressBar.progressTintList = ColorStateList.valueOf(colorDrawable.color)
         if (option.imageInfo == null) {

@@ -137,7 +137,6 @@ public class bbsPrivateMessageFragment extends Fragment {
     }
 
     private void configureIntentData(){
-        Log.d(TAG,"Recv user"+userBriefInfo);
         client = NetworkUtils.getPreferredClientWithCookieJarByUser(getContext(),userBriefInfo);
     }
 
@@ -165,7 +164,6 @@ public class bbsPrivateMessageFragment extends Fragment {
         Request request = new Request.Builder()
                 .url(apiStr)
                 .build();
-        Log.d(TAG,"get private message in page "+apiStr);
         Handler mHandler = new Handler(Looper.getMainLooper());
         client.newCall(request).enqueue(new Callback() {
             @Override
@@ -174,7 +172,6 @@ public class bbsPrivateMessageFragment extends Fragment {
                 mHandler.post(new Runnable() {
                     @Override
                     public void run() {
-                        Log.d(TAG,"ERROR in recv api");
                         binding.swipeRefreshLayout.setRefreshing(false);
                     }
                 });
@@ -190,7 +187,6 @@ public class bbsPrivateMessageFragment extends Fragment {
                 });
                 if(response.isSuccessful()&& response.body()!=null){
                     String s = response.body().string();
-                    Log.d(TAG,"Getting PM "+s);
                     List<bbsParseUtils.privateMessage> privateMessageList = bbsParseUtils.parsePrivateMessage(s);
                     bbsParseUtils.noticeNumInfo noticeNumInfo = bbsParseUtils.parseNoticeInfo(s);
                     setNotificationNum(noticeNumInfo);
@@ -204,7 +200,6 @@ public class bbsPrivateMessageFragment extends Fragment {
                             }
                         }
 
-                        Log.d(TAG,"get public message "+privateMessageList.size());
                         mHandler.post(new Runnable() {
                             @Override
                             public void run() {

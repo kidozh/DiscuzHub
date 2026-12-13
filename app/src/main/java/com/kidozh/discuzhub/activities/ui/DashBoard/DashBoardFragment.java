@@ -11,7 +11,6 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -137,7 +136,6 @@ public class DashBoardFragment extends Fragment {
                 }
 
             }
-            Log.d(TAG,"Pos "+position);
         }).attach();
 
 

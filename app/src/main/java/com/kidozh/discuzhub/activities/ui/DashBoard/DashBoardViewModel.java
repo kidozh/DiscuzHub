@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.activities.ui.DashBoard;
 
 import android.app.Application;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -36,7 +35,6 @@ public class DashBoardViewModel extends AndroidViewModel {
 
         FavoriteThreadNumber = dao.getFavoriteItemCountLiveData(bbsId, userId,"tid");
         favoriteForumNumber = forumDao.getFavoriteItemCountLiveData(bbsId,userId);
-        Log.d(TAG,"Set favorite thread "+bbsId+" userId "+userId);
     }
 
 

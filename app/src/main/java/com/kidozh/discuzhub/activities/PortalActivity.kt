@@ -6,7 +6,6 @@ import androidx.activity.enableEdgeToEdge
 import com.kidozh.discuzhub.hub.Hub
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -201,7 +200,6 @@ class PortalActivity : AppCompatActivity() {
                 // add them to database
                 Thread {
                     dao.insert(bbsEntity.toBBSInformation(baseURL))
-                    Log.d(TAG, "Add to database" + bbsEntity + "  " + baseURL)
                 }.start()
             }
         }

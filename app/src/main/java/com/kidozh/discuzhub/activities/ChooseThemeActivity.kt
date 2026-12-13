@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.activities
 
 import android.os.Bundle
-import android.util.Log
 import android.view.MenuItem
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -50,8 +49,6 @@ class ChooseThemeActivity : AppCompatActivity(), AppThemeAdapter.OnThemeCardClic
         themeList = ThemeUtils(this).themeList
         val position = UserPreferenceUtils.getThemeIndex(this)
         binding.themeRecyclerview.layoutManager = GridLayoutManager(this, 4)
-        Log.d(TAG, "Configure recyclerview "+themeList.size)
-
 
         binding.themeRecyclerview.adapter = adapter
         adapter.addAppTheme(themeList,position)

@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.viewModels
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -58,7 +57,6 @@ class ForumViewModel(application: Application) : AndroidViewModel(application) {
                 .dao
                 .getFavoriteItemByfid(discuz.id, user?.uid ?: 0, forum.fid)
         val uid = user?.uid ?: 0
-        Log.d(TAG, "Get favorite form info " + user + " fid " + forum.fid + " uid " + uid)
         forumStatusMutableLiveData = MutableLiveData(DisplayForumQueryStatus(forum.fid,1))
     }
 
@@ -96,7 +94,6 @@ class ForumViewModel(application: Application) : AndroidViewModel(application) {
         val retrofit = NetworkUtils.getRetrofitInstance(discuz.base_url, client)
         val service = retrofit.create(DiscuzApiService::class.java)
         val forumResultCall = service.forumDisplayResult(displayForumQueryStatus.generateQueryHashMap())
-        Log.d(TAG, "Browse page " + displayForumQueryStatus.page + " url ${forumResultCall.request()}")
         forumResultCall.enqueue(object : Callback<ForumResult?> {
             override fun onResponse(call: Call<ForumResult?>, response: Response<ForumResult?>) {
                 // clear status if page == 1

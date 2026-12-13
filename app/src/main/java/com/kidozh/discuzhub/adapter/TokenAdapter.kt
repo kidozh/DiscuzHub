@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.adapter
 
 import android.content.Context
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.appcompat.content.res.AppCompatResources
@@ -49,7 +48,6 @@ class TokenAdapter: RecyclerView.Adapter<TokenAdapter.TokenViewHolder>() {
         holder.binding.deviceName.text = token.deviceName
         holder.binding.updateTime.text = TimeDisplayUtils.getLocalePastTimeString(context, Date(token.updateAt*1000))
         holder.binding.deviceIcon.setImageDrawable(AppCompatResources.getDrawable(context, R.drawable.ic_baseline_phone_android_24))
-        Log.d(TAG,"${token.token == currentDeviceToken} -> ${token.token} and current ${currentDeviceToken} ")
         if(token.token == currentDeviceToken){
             holder.binding.deviceIcon.setImageDrawable(AppCompatResources.getDrawable(context, R.drawable.ic_check_24px))
             //holder.binding.tokenCard.setCardBackgroundColor()

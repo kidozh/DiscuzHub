@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.activities.ui.HotForums;
 
 import android.app.Application;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -95,7 +94,6 @@ public class HotForumsViewModel extends AndroidViewModel {
 
             @Override
             public void onFailure(Call<HotForumsResult> call, Throwable t) {
-                Log.d(TAG,"Network fail "+t.getLocalizedMessage());
                 errorMessageMutableLiveData.postValue(new ErrorMessage(
                         getApplication().getString(R.string.discuz_network_failure_template),
                         t.getLocalizedMessage() == null?t.toString():t.getLocalizedMessage()

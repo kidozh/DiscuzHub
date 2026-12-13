@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.text.Html;
 import android.text.SpannableString;
 import android.text.Spanned;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -102,7 +101,6 @@ public class ForumAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                     intent.putExtra(ConstUtils.PASS_FORUM_THREAD_KEY,forum);
                     intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY,bbsInfo);
                     intent.putExtra(ConstUtils.PASS_BBS_USER_KEY,curUser);
-                    Log.d(TAG,"put base url "+bbsInfo.base_url);
                     VibrateUtils.vibrateForClick(mContext);
                     mContext.startActivity(intent);
                 }
@@ -144,7 +142,6 @@ public class ForumAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                     intent.putExtra(ConstUtils.PASS_FORUM_THREAD_KEY,forum);
                     intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY,bbsInfo);
                     intent.putExtra(ConstUtils.PASS_BBS_USER_KEY,curUser);
-                    Log.d(TAG,"put base url "+bbsInfo.base_url);
                     VibrateUtils.vibrateForClick(mContext);
                     mContext.startActivity(intent);
                 }

@@ -3,7 +3,6 @@ package com.kidozh.discuzhub.callback;
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -34,7 +33,6 @@ public class RecyclerViewItemTouchCallback extends ItemTouchHelper.Callback {
             listener = (onInteraction) context;
         }
         else {
-            Log.e(TAG,"Context "+context+" doesn't implement "+onInteraction.class.getSimpleName());
         }
 
     }

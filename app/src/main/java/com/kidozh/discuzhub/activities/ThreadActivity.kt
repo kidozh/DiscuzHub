@@ -149,7 +149,7 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
 
     private fun initThreadStatus() {
         val viewThreadQueryStatus = ViewThreadQueryStatus(tid, 1)
-        Log.d(TAG, "Set status when init data")
+        viewThreadQueryStatus.viewPid = intent.getIntExtra("TARGET_PID", 0)
         threadDetailViewModel.threadStatusMutableLiveData.value = viewThreadQueryStatus
     }
 
@@ -170,7 +170,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
 
     private fun configureChipGroup(){
         binding.threadProperty.setOnCheckedChangeListener { _, checkedId ->
-            Log.d(TAG, "GET clicked id $checkedId")
             if(checkedId == R.drawable.ic_price_outlined_24px){
                 Toasty.info(this, getString(R.string.buy_thread_loading), Toast.LENGTH_SHORT).show()
                 threadDetailViewModel.getThreadPriceInfo(tid)
@@ -192,7 +191,7 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
     private fun bindViewModel() {
         // for personal info
         threadDetailViewModel.bbsPersonInfoMutableLiveData.observe(this) { userBriefInfo ->
-            if (userBriefInfo?.auth == null) {
+            if (user == null || userBriefInfo?.uid != user?.uid) {
                 binding.bbsCommentConstraintLayout.visibility = View.GONE
             } else {
                 binding.bbsCommentConstraintLayout.visibility = View.VISIBLE
@@ -200,10 +199,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         }
 
         threadDetailViewModel.totalPostListLiveData.observe(this) {
-            Log.d(
-                TAG,
-                "Update list " + postAdapter.itemCount + " new list " + it.size + " is equal " + (postAdapter.getPosts() == it).toString()
-            )
             var authorid = 0
             val threadResult = threadDetailViewModel.threadPostResultMutableLiveData.value
             val viewThreadQueryStatus: ViewThreadQueryStatus =
@@ -212,7 +207,17 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                 authorid = threadResult.threadPostVariables.detailedThreadInfo.authorId
             }
             // update list
-            postAdapter.setPosts(it as MutableList<Post>, viewThreadQueryStatus, authorid)
+            postAdapter.setPosts(it.toMutableList(), viewThreadQueryStatus, authorid)
+            if (it.isNotEmpty() && viewThreadQueryStatus.viewPid > 0) {
+                val target = postAdapter.getPosts().indexOfFirst { post -> post.pid == viewThreadQueryStatus.viewPid }
+                viewThreadQueryStatus.viewPid = 0
+                intent.removeExtra("TARGET_PID")
+                if (target >= 0) {
+                    val position = postAdapter.getPosts()[target].position
+                    if (position > 0) viewThreadQueryStatus.page = ((position - 1) / viewThreadQueryStatus.perPage).toInt() + 1
+                    binding.postsRecyclerview.post { binding.postsRecyclerview.scrollToPosition(target) }
+                }
+            }
 
             if (viewThreadQueryStatus.page == 1) {
                 binding.postsRecyclerview.scrollToPosition(0)
@@ -221,7 +226,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
 
 
         threadDetailViewModel.networkStatus.observe(this) { integer: Int ->
-            Log.d(TAG, "network changed $integer")
             when (integer) {
                 ConstUtils.NETWORK_STATUS_LOADING -> {
                     binding.bbsThreadDetailSwipeRefreshLayout.isRefreshing = true
@@ -258,7 +262,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         }
         threadDetailViewModel.pollLiveData.observe(this) { bbsPollInfo ->
             if (bbsPollInfo != null) {
-                Log.d(TAG, "get poll " + bbsPollInfo.votersCount)
                 val fragmentManager = supportFragmentManager
                 val fragmentTransaction = fragmentManager.beginTransaction()
                 fragmentTransaction.replace(
@@ -267,11 +270,14 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                 )
                 fragmentTransaction.commit()
             } else {
-                Log.d(TAG, "get poll is null")
             }
         }
         threadDetailViewModel.formHash.observe(this) { s -> formHash = s }
         threadDetailViewModel.detailedThreadInfoMutableLiveData.observe(this) { detailedThreadInfo: ThreadResult.DetailedThreadInfo -> // closed situation
+            if (detailedThreadInfo.fid > 0) fid = detailedThreadInfo.fid
+            if (detailedThreadInfo.subject.isNotBlank()) {
+                binding.bbsThreadSubject.text = Html.fromHtml(detailedThreadInfo.subject, Html.FROM_HTML_MODE_COMPACT)
+            }
             // prepare notification list
             val threadNotificationList: MutableList<ThreadCount> = ArrayList()
             binding.threadProperty.removeAllViews()
@@ -566,7 +572,7 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         // for secure reason
         threadDetailViewModel.secureInfo.observe(this, Observer { secureInfoResult ->
             if (secureInfoResult != null) {
-                if (secureInfoResult.secureVariables == null) {
+                if (secureInfoResult.captchaUrl(discuz!!.base_url) == null) {
                     // don't need a code
                     binding.bbsPostCaptchaEditText.visibility = View.GONE
                     binding.bbsPostCaptchaImageview.visibility = View.GONE
@@ -576,7 +582,7 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                     binding.bbsPostCaptchaImageview.visibility = View.VISIBLE
                     binding.bbsPostCaptchaImageview.setImageDrawable(ContextCompat.getDrawable(this,R.drawable.ic_captcha_placeholder_24px))
                     // need a captcha
-                    val captchaURL = secureInfoResult.secureVariables!!.secCodeURL
+                    val captchaURL = secureInfoResult.captchaUrl(discuz!!.base_url)!!
                     val captchaImageURL = URLUtils.getSecCodeImageURL(secureInfoResult.secureVariables!!.secHash)
                     // load it
                     val captchaRequest = Request.Builder()
@@ -621,7 +627,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
             }
         })
         threadDetailViewModel.favoriteThreadLiveData.observe(this) { favoriteThread ->
-            Log.d(TAG, "Get favorite thread in observer$favoriteThread")
             invalidateOptionsMenu()
         }
         threadDetailViewModel.recommendResultMutableLiveData.observe(this) { apiMessageActionResult: ApiMessageActionResult? ->
@@ -818,13 +823,11 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
             if (commentMessage.length < 1) {
                 Toasty.info(applicationContext, getString(R.string.bbs_require_comment), Toast.LENGTH_SHORT).show()
             } else {
-                Log.d(TAG, "SELECTED THREAD COMMENT $selectedThreadComment")
                 if (selectedThreadComment == null) {
                     // directly comment thread
                     postCommentToThread(commentMessage)
                 } else {
                     val pid = selectedThreadComment!!.pid
-                    Log.d(TAG, "Send Reply to $pid")
                     postReplyToSomeoneInThread(pid, commentMessage, selectedThreadComment!!.message)
                 }
             }
@@ -861,7 +864,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         val decodeStr = str.replace("/", "")
                 .replace("\\", "")
         handler!!.insertSmiley(decodeStr, a)
-        Log.d(TAG, "Press string $decodeStr")
     }
 
     override fun replyToSomeOne(post: Post) {
@@ -891,7 +893,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
 
     override fun onPollResultFetched() {
         // reset poll to get realtime result
-        Log.d(TAG, "POLL is voted")
         poll = null
         threadDetailViewModel.pollLiveData.value = null
         reloadThePage()
@@ -908,7 +909,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
     }
 
     private fun parseURLAndOpen(url: String) {
-        Log.d(TAG, "Parse and open URL $url")
         val uri = Uri.parse(url)
         if (uri != null && uri.path != null) {
             if (uri.getQueryParameter("mod") != null && uri.getQueryParameter("mod") == "redirect" && uri.getQueryParameter("goto") != null && uri.getQueryParameter("goto") == "findpost" && uri.getQueryParameter("pid") != null && uri.getQueryParameter("ptid") != null) {
@@ -921,7 +921,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                     redirectPid = pidString!!.toInt()
                 } catch (e: Exception) {
                 }
-                Log.d(TAG, "Find the current $redirectPid tid $redirectTid")
                 if (redirectTid != tid) {
                     val putThreadInfo = Thread()
                     putThreadInfo.tid = redirectTid
@@ -1006,14 +1005,12 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
             intent.putExtra(ConstUtils.PASS_URL_KEY, url)
-            Log.d(TAG, "Inputted URL $url")
             startActivity(intent)
         } else {
             val intent = Intent(this, InternalWebViewActivity::class.java)
             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
             intent.putExtra(ConstUtils.PASS_URL_KEY, url)
-            Log.d(TAG, "Inputted URL $url")
             startActivity(intent)
         }
     }
@@ -1029,15 +1026,12 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         val baseURL = URLUtils.getBaseUrl()
         val baseUri = Uri.parse(baseURL)
         val clickedUri = Uri.parse(unescapedURL)
-        Log.i(TAG, "checking with ${unescapedURL} ${clickedUri.host} ${baseUri.host} ${clickedUri.host == null} ${clickedUri.host == baseUri.host}")
         if (clickedUri.host == null || clickedUri.host == baseUri.host) {
             // internal link
             val result = threadDetailViewModel.threadPostResultMutableLiveData.value
-            Log.i(TAG,"Recv result in the clicked path ${result != null}")
             if (result != null) {
                 val rewriteRules: MutableMap<String, String>? = result.threadPostVariables.rewriteRule?.toMutableMap()
                 var clickedURLPath = clickedUri.path
-                Log.i(TAG,"clickedURLPath ${clickedURLPath}")
                 if (clickedURLPath == null) {
                     parseURLAndOpen(unescapedURL)
                 }
@@ -1047,10 +1041,8 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                         clickedURLPath = clickedURLPath.substring(basedURLPath.length)
                     }
                 }
-                Log.i(TAG,"new potiential clickedURLPath ${clickedURLPath}")
                 // only catch two type : forum_forumdisplay & forum_viewthread
                 // only 8.0+ support reverse copy
-                Log.i(TAG,"new judge ${Build.VERSION.SDK_INT >= Build.VERSION_CODES.O} ${rewriteRules}")
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     // load from cache if not exist
                     val displayForumRewriteRule =
@@ -1081,8 +1073,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
 
                         rewriteRules?.put("home_space", homeSpaceRewriteRule)
                     }
-
-                    Log.i(TAG,"after fix  ${rewriteRules}")
 
                     if (rewriteRules != null) {
                         if (rewriteRules.containsKey("forum_forumdisplay")) {
@@ -1120,7 +1110,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                                     intent.putExtra(ConstUtils.PASS_FORUM_THREAD_KEY, clickedForum)
                                     intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
                                     intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
-                                    Log.d(TAG, "put base url " + discuz!!.base_url)
                                     VibrateUtils.vibrateForClick(context)
                                     context.startActivity(intent)
                                     return
@@ -1140,7 +1129,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                                 parseURLAndOpen(unescapedURL)
                                 return
                             }
-                            Log.i(TAG,"Match view thread ${rewriteRule} : ${clickedURLPath}")
                             // match template such as f{fid}-{page}
                             // crate reverse copy
                             rewriteRule = rewriteRule.replace("{tid}", "(?<tid>\\d+)")
@@ -1181,7 +1169,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                         if (rewriteRules.containsKey("home_space")) {
                             // match template such as t{tid}-{page}-{prevpage}
                             var rewriteRule = rewriteRules["home_space"]
-                            Log.d(TAG, "get home space url $rewriteRule")
                             UserPreferenceUtils.saveRewriteRule(context, discuz!!, UserPreferenceUtils.REWRITE_HOME_SPACE, rewriteRule)
                             if (rewriteRule == null || clickedURLPath == null) {
                                 parseURLAndOpen(unescapedURL)
@@ -1239,7 +1226,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
                             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
                             intent.putExtra(ConstUtils.PASS_URL_KEY, unescapedURL)
-                            Log.d(TAG, "Inputted URL $unescapedURL")
                             startActivity(intent)
                         }
                         .setPositiveButton(R.string.bbs_show_in_external_browser) { dialog, which ->
@@ -1253,7 +1239,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                 intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
                 intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
                 intent.putExtra(ConstUtils.PASS_URL_KEY, unescapedURL)
-                Log.d(TAG, "Inputted URL $unescapedURL")
                 startActivity(intent)
                 return
             }
@@ -1315,7 +1300,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                     val viewThreadQueryStatus = threadDetailViewModel.threadStatusMutableLiveData.value
                     val isLoading = threadDetailViewModel.networkStatus.value == ConstUtils.NETWORK_STATUS_LOADING
                     val hasLoadAll = threadDetailViewModel.networkStatus.value == ConstUtils.NETWORK_STATUS_LOADED_ALL
-                    Log.d(TAG, "Recyclerview can scroll vert hasLoadAll $hasLoadAll isloading $isLoading")
                     if (!isLoading && viewThreadQueryStatus != null) {
                         if (hasLoadAll) {
                             // load all posts
@@ -1349,7 +1333,7 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
     }
 
     private fun needCaptcha(): Boolean {
-        return !(threadDetailViewModel.secureInfoResultMutableLiveData.value == null || threadDetailViewModel.secureInfoResultMutableLiveData.value!!.secureVariables == null)
+        return !(threadDetailViewModel.secureInfoResultMutableLiveData.value == null || threadDetailViewModel.secureInfoResultMutableLiveData.value!!.captchaUrl(discuz!!.base_url) == null)
     }
 
     private fun postCommentToThread(message: String) {
@@ -1389,9 +1373,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
             }
         }
         val formBody = formBodyBuilder.build()
-        Log.d(TAG, "get Form " + message + " hash "
-                + formHash + " fid " + fid + " tid " + tid
-                + " API ->" + URLUtils.getReplyThreadUrl(fid, tid) + " formhash " + formHash)
         val request = Request.Builder()
                 .url(URLUtils.getReplyThreadUrl(fid, tid))
                 .post(formBody)
@@ -1401,56 +1382,12 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         // UI Change
         binding.bbsThreadDetailCommentButton.setText(R.string.bbs_commentting)
         binding.bbsThreadDetailCommentButton.isEnabled = false
-        client.newCall(request).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                mHandler.post {
-                    binding.bbsThreadDetailCommentButton.setText(R.string.bbs_thread_comment)
-                    binding.bbsThreadDetailCommentButton.isEnabled = true
-                    Toasty.error(applicationContext, getString(R.string.bbs_comment_failed), Toast.LENGTH_LONG).show()
-                }
-            }
-
-            @Throws(IOException::class)
-            override fun onResponse(call: Call, response: Response) {
-                if (response.isSuccessful && response.body != null) {
-                    val s = response.body!!.string()
-                    Log.d(TAG, "Recv comment info $s")
-                    val returnedMessage = bbsParseUtils.parseReturnMessage(s)
-                    if (returnedMessage != null && returnedMessage.value == "post_reply_succeed") {
-                        // success!
-                        mHandler.post {
-                            if (binding.smileyRootLayout.visibility == View.VISIBLE) {
-                                binding.bbsThreadDetailEmoijButton.callOnClick()
-                            }
-                            binding.bbsThreadDetailCommentButton.setText(R.string.bbs_thread_comment)
-                            binding.bbsThreadDetailCommentButton.isEnabled = true
-                            binding.bbsThreadDetailCommentEditText.setText("")
-                            //reloadThePage()
-                            threadDetailViewModel.threadStatusMutableLiveData.value?.let { threadDetailViewModel.getThreadDetail(it) }
-                            //getThreadComment();
-                            Toasty.success(applicationContext, getString(R.string.discuz_api_message_template, returnedMessage.value, returnedMessage.string), Toast.LENGTH_LONG).show()
-
-                        }
-                    } else {
-                        mHandler.post {
-                            binding.bbsThreadDetailCommentButton.setText(R.string.bbs_thread_comment)
-                            binding.bbsThreadDetailCommentButton.isEnabled = true
-                            if (returnedMessage == null) {
-                                Toasty.error(applicationContext, getString(R.string.network_failed), Toast.LENGTH_LONG).show()
-                            } else {
-                                Toasty.error(applicationContext, getString(R.string.discuz_api_message_template, returnedMessage.value, returnedMessage.string), Toast.LENGTH_LONG).show()
-                            }
-                        }
-                    }
-                }
-            }
-        })
+        sendReply(request, mHandler)
     }
 
     private fun reloadThePage() {
         val viewThreadQueryStatus : ViewThreadQueryStatus = threadDetailViewModel.threadStatusMutableLiveData.value as ViewThreadQueryStatus
         viewThreadQueryStatus.setInitPage(1)
-        Log.d(TAG, "Set status when reload page")
         threadDetailViewModel.threadStatusMutableLiveData.postValue(viewThreadQueryStatus)
         threadDetailViewModel.notifyLoadAll.value = false
         notifyLoadAll = false
@@ -1459,7 +1396,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
 
     private fun reloadThePage(viewThreadQueryStatus: ViewThreadQueryStatus) {
         viewThreadQueryStatus.setInitPage(1)
-        Log.d(TAG, "Set status when init data $viewThreadQueryStatus")
         threadDetailViewModel.threadStatusMutableLiveData.value = viewThreadQueryStatus
         threadDetailViewModel.notifyLoadAll.value = false
         notifyLoadAll = false
@@ -1476,7 +1412,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         val trimEnd = Math.min(MAX_CHAR_LENGTH, noticeAuthorMsg.length)
         // not to trim
         //int trimEnd = noticeAuthorMsg.length();
-        Log.d(TAG, "Reply msg $noticeAuthorMsg")
         var replyMessage = noticeAuthorMsg.substring(0, trimEnd)
         if (noticeAuthorMsg.length > MAX_CHAR_LENGTH) {
             replyMessage += "..."
@@ -1487,7 +1422,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                 publishAtString,
                 replyMessage
         )
-        Log.d(TAG, "Get message $noticeAuthorMsg$noticeMsgTrimString")
         val formBodyBuilder = FormBody.Builder()
                 .add("formhash", formHash)
                 .add("handlekey", "reply")
@@ -1538,6 +1472,10 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         binding.bbsThreadDetailCommentButton.setText(R.string.bbs_commentting)
         binding.bbsThreadDetailCommentButton.isEnabled = false
         val mHandler = Handler(Looper.getMainLooper())
+        sendReply(request, mHandler)
+    }
+
+    private fun sendReply(request: Request, mHandler: Handler) {
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 mHandler.post {
@@ -1549,10 +1487,17 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
 
             @Throws(IOException::class)
             override fun onResponse(call: Call, response: Response) {
-                if (response.body != null) {
-                    val s = response.body!!.string()
+                if (!response.isSuccessful || response.body == null) {
+                    response.close()
+                    onFailure(call, IOException("HTTP ${response.code}"))
+                    return
+                }
+                response.use {
+                    val s = try { response.body!!.string() } catch (error: IOException) {
+                        onFailure(call, error)
+                        return
+                    }
                     val returnedMessage = bbsParseUtils.parseReturnMessage(s)
-                    Log.d(TAG, "Recv reply comment info $s")
                     if (returnedMessage != null && returnedMessage.value == "post_reply_succeed") {
                         // success!
                         mHandler.post {
@@ -1562,6 +1507,10 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                             binding.bbsThreadDetailCommentButton.setText(R.string.bbs_thread_comment)
                             binding.bbsThreadDetailCommentButton.isEnabled = true
                             binding.bbsThreadDetailCommentEditText.setText("")
+                            binding.bbsThreadDetailReplyChip.visibility = View.GONE
+                            binding.bbsThreadDetailReplyContent.visibility = View.GONE
+                            binding.bbsThreadDetailCommentEditText.setHint(R.string.bbs_thread_say_something)
+                            selectedThreadComment = null
                             reloadThePage()
                             threadDetailViewModel.threadStatusMutableLiveData.value?.let { threadDetailViewModel.getThreadDetail(it) }
                             //getThreadComment();
@@ -1646,32 +1595,26 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                 intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
                 intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
                 intent.putExtra(ConstUtils.PASS_URL_KEY, currentUrl)
-                Log.d(TAG, "Inputted URL $currentUrl")
                 startActivity(intent)
                 return true
             }
             R.id.bbs_forum_nav_show_in_external_browser -> {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(currentUrl))
-                Log.d(TAG, "Inputted URL $currentUrl")
                 startActivity(intent)
                 return true
             }
             R.id.bbs_forum_nav_dateline_sort -> {
                 val context: Context = this
-                viewThreadQueryStatus = threadDetailViewModel.threadStatusMutableLiveData.value
-                Log.d(TAG, "You press sort btn " + viewThreadQueryStatus!!.datelineAscend)
+                viewThreadQueryStatus = threadDetailViewModel.threadStatusMutableLiveData.value ?: return false
                 // bbsThreadStatus threadStatus = threadDetailViewModel.threadStatusMutableLiveData.getValue();
                 viewThreadQueryStatus.datelineAscend = !viewThreadQueryStatus.datelineAscend
-                Log.d(TAG, "Changed Ascend mode " + viewThreadQueryStatus.datelineAscend)
                 reloadThePage(viewThreadQueryStatus)
-                Log.d(TAG, "After reload Ascend mode " + threadDetailViewModel.threadStatusMutableLiveData.value!!.datelineAscend)
                 if (viewThreadQueryStatus.datelineAscend) {
                     Toasty.success(context, getString(R.string.bbs_thread_status_ascend), Toast.LENGTH_SHORT).show()
                 } else {
                     Toasty.success(context, getString(R.string.bbs_thread_status_descend), Toast.LENGTH_SHORT).show()
                 }
                 // reload the parameters
-                Log.d(TAG, "dateline ascend " + viewThreadQueryStatus.datelineAscend)
                 threadDetailViewModel.getThreadDetail(viewThreadQueryStatus)
                 invalidateOptionsMenu()
                 return true
@@ -1703,12 +1646,10 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                     val favoriteThreadInDB = threadDetailViewModel.favoriteThreadLiveData.value
                     val isFavorite = favoriteThreadInDB != null
                     if (isFavorite) {
-                        Log.d(TAG, "Get Favroite thread$favoriteThreadInDB")
                         if (favoriteThreadInDB != null) {
                             threadDetailViewModel.favoriteThread(favoriteThreadInDB, false,"")
                         }
                     } else {
-                        Log.d(TAG, "is Favorite $isFavorite")
                         // open up a dialog
                         launchFavoriteThreadDialog(favoriteThread)
                         //new FavoritingThreadAsyncTask(favoriteThread,true).execute();
@@ -1746,7 +1687,9 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        // Inflate the menu; this adds items to the action bar if it is present.
+        com.kidozh.discuzhub.hub.ReadingAssistant.addActions(menu, this) {
+            postAdapter.getPosts().joinToString("\n") { org.jsoup.Jsoup.parse(it.message).text() }
+        }
         // configureIntentData();
         if (user == null) {
             menuInflater.inflate(R.menu.bbs_incognitive_thread_nav_menu, menu)
@@ -1756,7 +1699,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         if (supportActionBar != null) {
             val ViewThreadQueryStatus = threadDetailViewModel.threadStatusMutableLiveData.value
             if (ViewThreadQueryStatus != null) {
-                Log.d(TAG, "ON CREATE GET ascend mode in menu " + ViewThreadQueryStatus.datelineAscend)
                 if (ViewThreadQueryStatus.datelineAscend) {
                     menu.findItem(R.id.bbs_forum_nav_dateline_sort).icon = ContextCompat.getDrawable(application, R.drawable.ic_baseline_arrow_upward_24)
                 } else {
@@ -1771,7 +1713,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
         val ViewThreadQueryStatus = threadDetailViewModel.threadStatusMutableLiveData.value
         if (ViewThreadQueryStatus != null) {
-            Log.d(TAG, "ON PREPARE GET ascend mode in menu " + ViewThreadQueryStatus.datelineAscend)
             if (ViewThreadQueryStatus.datelineAscend) {
                 menu.findItem(R.id.bbs_forum_nav_dateline_sort).icon = ContextCompat.getDrawable(this,R.drawable.ic_baseline_arrow_upward_24)
             } else {
@@ -1781,7 +1722,6 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         //boolean isFavorite = threadDetailViewModel.isFavoriteThreadMutableLiveData.getValue();
         val favoriteThread = threadDetailViewModel.favoriteThreadLiveData.value
         val isFavorite = favoriteThread != null
-        Log.d(TAG, "Triggering favorite status $isFavorite")
         if (!isFavorite) {
             menu.findItem(R.id.bbs_favorite).icon = getDrawable(R.drawable.ic_not_favorite_24px)
             menu.findItem(R.id.bbs_favorite).setTitle(R.string.favorite)
@@ -1826,13 +1766,11 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
     }
 
     override fun onPostSuccessfullyAdmined(newPost: Post) {
-        val newPostList = postAdapter.postList.toMutableList()
-        for((index, post) in postAdapter.postList.withIndex()){
-            if(newPost.pid == post.pid){
-                newPostList[index] = newPost
-                postAdapter.postList = newPostList
-                postAdapter.notifyItemChanged(index)
-            }
+        val posts = postAdapter.getPosts()
+        val index = posts.indexOfFirst { it.pid == newPost.pid }
+        if (index >= 0) {
+            posts[index] = newPost
+            postAdapter.notifyItemChanged(index)
         }
     }
 

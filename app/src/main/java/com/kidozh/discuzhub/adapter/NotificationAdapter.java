@@ -9,7 +9,6 @@ import android.os.Bundle;
 import android.text.Html;
 import android.text.SpannableString;
 import android.text.Spanned;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -232,7 +231,6 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
                         Element element = elements.get(i);
                         String href = element.attr("href");
                         String displayText = element.text();
-                        Log.d(TAG,"href "+href+" display text "+displayText);
                         menu.add(Menu.NONE,Menu.FIRST+i,i,displayText);
                         if(href.startsWith("http://")||href.startsWith("https://")){
 
@@ -241,7 +239,6 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
                             // need to add protocol
                             Uri baseUri = Uri.parse(bbsInfo.base_url);
                             href = baseUri.getScheme()+"://" +baseUri.getHost()+"/" + href;
-                            Log.d(TAG, "Changed href to "+href);
                         }
                         urlLinkString.add(href);
                     }

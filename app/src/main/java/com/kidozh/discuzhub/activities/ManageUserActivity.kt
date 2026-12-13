@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -106,7 +105,6 @@ class ManageUserActivity : BaseStatusActivity(), onInteraction {
         val activity: Activity = this
         binding!!.addAUser.setOnClickListener {
             val intent = Intent(activity, LoginActivity::class.java)
-            Log.d(TAG, "ADD A account $discuz")
             if (discuz != null) {
                 intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
                 intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, null as User?)
@@ -162,7 +160,6 @@ class ManageUserActivity : BaseStatusActivity(), onInteraction {
     override fun onRecyclerViewSwiped(position: Int, direction: Int) {
         val userBriefInfos = userAdapter.userList
         val userBriefInfo = userBriefInfos[position]
-        Log.d(TAG, "Get direction $direction")
         if (direction == ItemTouchHelper.START) {
             val intent = Intent(this, LoginActivity::class.java)
             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
@@ -208,7 +205,6 @@ class ManageUserActivity : BaseStatusActivity(), onInteraction {
     }
 
     private fun showUndoSnackbar(userBriefInfo: User, position: Int) {
-        Log.d(TAG, "SHOW REMOVED POS $position")
         deleteDiscuzUser(userBriefInfo)
         val snackbar = Snackbar.make(
             binding!!.manageUserCoordinatorLayout,

@@ -5,7 +5,6 @@ import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.text.TextUtils
-import android.util.Log
 import android.util.Pair
 import android.view.LayoutInflater
 import android.view.View
@@ -51,7 +50,6 @@ class FavoriteForumAdapter : PagingDataAdapter<FavoriteForum, FavoriteForumViewH
                 holder.description.text = favoriteForum.description
             }
             holder.publishAt.text = getLocalePastTimeString(context, favoriteForum.date)
-            Log.d(TAG, "get publish date " + favoriteForum.date)
             holder.todayPosts.text = context.getString(R.string.forum_today_post, favoriteForum.todayposts)
             if (favoriteForum.favid == 0) {
                 holder.syncStatus.visibility = View.GONE

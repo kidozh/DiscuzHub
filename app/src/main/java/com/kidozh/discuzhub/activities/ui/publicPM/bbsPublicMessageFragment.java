@@ -4,7 +4,6 @@ import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -145,7 +144,6 @@ public class bbsPublicMessageFragment extends Fragment {
         Request request = new Request.Builder()
                 .url(apiStr)
                 .build();
-        Log.d(TAG,"get public message in page "+apiStr);
         Handler mHandler = new Handler(Looper.getMainLooper());
         client.newCall(request).enqueue(new Callback() {
             @Override
@@ -154,7 +152,6 @@ public class bbsPublicMessageFragment extends Fragment {
                 mHandler.post(new Runnable() {
                     @Override
                     public void run() {
-                        Log.d(TAG,"ERROR in recv api");
                         binding.swipeRefreshLayout.setRefreshing(false);
                     }
                 });
@@ -170,13 +167,11 @@ public class bbsPublicMessageFragment extends Fragment {
                 });
                 if(response.isSuccessful()&& response.body()!=null){
                     String s = response.body().string();
-                    Log.d(TAG,"Getting PM "+s);
                     bbsParseUtils.noticeNumInfo noticeNumInfo = bbsParseUtils.parseNoticeInfo(s);
                     setNotificationNum(noticeNumInfo);
 
                     List<bbsParseUtils.publicMessage> publicMessageList = bbsParseUtils.parsePublicMessage(s);
                     if(publicMessageList!=null){
-                        Log.d(TAG,"get public message "+publicMessageList.size());
                         mHandler.post(new Runnable() {
                             @Override
                             public void run() {
@@ -211,7 +206,6 @@ public class bbsPublicMessageFragment extends Fragment {
 
     // TODO: Rename method, update argument and hook method into UI event
     public void setNotificationNum(bbsParseUtils.noticeNumInfo notificationNum) {
-        Log.d(TAG,"set message number "+notificationNum.getAllNoticeInfo());
         if (mListener != null) {
             mListener.setNotificationsNum(notificationNum);
         }

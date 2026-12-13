@@ -4,6 +4,7 @@ import java.util.HashMap;
 
 public class ViewThreadQueryStatus {
     public int tid = 0,page=1,perPage=15;
+    public int viewPid;
     public int authorId = -1;
     public boolean hasLoadAll = false;
     // ordertype:1 -> descend 2:-? ascend
@@ -33,7 +34,8 @@ public class ViewThreadQueryStatus {
     public HashMap<String,String> generateQueryHashMap(){
         HashMap<String,String> options = new HashMap<>();
         options.put("tid",String.valueOf(this.tid));
-        options.put("page",String.valueOf(this.page));
+        if (viewPid > 0) options.put("viewpid", String.valueOf(viewPid));
+        else options.put("page", String.valueOf(page));
         options.put("ppp",String.valueOf(this.perPage));
         //options.put("pollsubmit","1");
         if(this.authorId != -1){

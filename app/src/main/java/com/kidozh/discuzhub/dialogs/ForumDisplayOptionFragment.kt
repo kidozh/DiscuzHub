@@ -2,7 +2,6 @@ package com.kidozh.discuzhub.dialogs
 
 import android.app.Dialog
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.lifecycle.Observer
@@ -104,11 +103,9 @@ class ForumDisplayOptionFragment : BottomSheetDialogFragment() {
                 }
                 val threadTypeMap = threadCategory.idNameMap
                 binding.categoryGroup.removeAllViews()
-                Log.d(TAG, "Get thread category type " + threadTypeMap.keys)
 
                 for (key in threadTypeMap.keys) {
                     // add to chip
-                    Log.d(TAG, "GET key " + key)
                     val name = threadTypeMap.get(key)
                     var chip = Chip(context)
                     chip.text = name
@@ -139,7 +136,6 @@ class ForumDisplayOptionFragment : BottomSheetDialogFragment() {
     fun listenChipGroup(){
         binding.categoryGroup.setOnCheckedChangeListener { _, checkedId ->
             var status = model.forumStatusMutableLiveData.value
-            Log.d(TAG,"GET category checked id "+checkedId)
             if(status != null){
                 when(checkedId){
                     // clear category option

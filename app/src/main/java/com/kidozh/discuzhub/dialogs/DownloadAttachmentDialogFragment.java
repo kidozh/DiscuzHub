@@ -6,7 +6,6 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Toast;
@@ -59,7 +58,6 @@ public class DownloadAttachmentDialogFragment extends DialogFragment {
                 .setTitle(getString(R.string.download_file))
                 .setPositiveButton(android.R.string.ok,(dialog, which) -> {
                     DownloadManager.Request request = new DownloadManager.Request(Uri.parse(source));
-                    Log.d(TAG, "Download by URL "+source);
                     request.setDestinationInExternalFilesDir(mContext, Environment.DIRECTORY_DOWNLOADS,attachment.filename);
 
                     DownloadManager downloadManager= (DownloadManager) mContext.getSystemService(Context.DOWNLOAD_SERVICE);

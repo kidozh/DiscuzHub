@@ -10,7 +10,6 @@ import android.text.Spannable
 import android.text.TextUtils
 import android.text.method.LinkMovementMethod
 import android.text.style.URLSpan
-import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.widget.TextView
@@ -100,7 +99,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                 .replace("&gt;", ">")
                 .replace("&nbsp;", " ")
             val finalURL = url
-            Log.d(TAG, "Parse and open URL in movement method $url")
             val uri = Uri.parse(url)
             val baseUri = Uri.parse(bbsInfo.base_url)
             val clickedUri = Uri.parse(url)
@@ -156,7 +154,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                                 intent.putExtra(ConstUtils.PASS_FORUM_THREAD_KEY, clickedForum)
                                 intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, bbsInfo)
                                 intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
-                                Log.d(TAG, "put base url " + bbsInfo.base_url)
                                 VibrateUtils.vibrateForClick(context)
                                 context.startActivity(intent)
                                 return true
@@ -231,7 +228,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                         var rewriteRule =
                             getRewriteRule(context, bbsInfo, UserPreferenceUtils.REWRITE_HOME_SPACE)
                         //UserPreferenceUtils.saveRewriteRule(context,bbsInfo,UserPreferenceUtils.REWRITE_HOME_SPACE,rewriteRule);
-                        Log.d(TAG, "Get home space rewrite url $rewriteRule path $clickedURLPath")
 
                         // match template such as f{fid}-{page}
                         // crate reverse copy
@@ -242,7 +238,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                         if (matcher.find()) {
                             // val userString = matcher.group("user")
                             val uidString = matcher.group("value")
-                            Log.d(TAG, "Get uid $uidString")
                             // handle it
                             if (uidString != null) {
                                 var uid = 0
@@ -281,7 +276,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                             redirectPid = pidString!!.toInt()
                         } catch (e: Exception) {
                         }
-                        Log.d(TAG, "Find the current $redirectPid tid $redirectTid")
                         val putThread = Thread()
                         putThread.tid = redirectTid
                         val intent = Intent(context, ThreadActivity::class.java)
@@ -332,7 +326,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                         intent.putExtra(ConstUtils.PASS_FORUM_THREAD_KEY, clickedForum)
                         intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, bbsInfo)
                         intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
-                        Log.d(TAG, "put base url " + bbsInfo.base_url)
                         VibrateUtils.vibrateForClick(context)
                         context.startActivity(intent)
                         return true
@@ -357,7 +350,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                     intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, bbsInfo)
                     intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
                     intent.putExtra(ConstUtils.PASS_URL_KEY, url)
-                    Log.d(TAG, "Inputted URL $url")
                     context.startActivity(intent)
                     true
                 } else {
@@ -365,7 +357,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                     intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, bbsInfo)
                     intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
                     intent.putExtra(ConstUtils.PASS_URL_KEY, url)
-                    Log.d(TAG, "Inputted URL $url")
                     context.startActivity(intent)
                     true
                 }
@@ -388,7 +379,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, bbsInfo)
                             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
                             intent.putExtra(ConstUtils.PASS_URL_KEY, finalURL)
-                            Log.d(TAG, "Inputted URL $finalURL")
                             context.startActivity(intent)
                         }
                         .setPositiveButton(R.string.bbs_show_in_external_browser) { _, _ ->
@@ -403,7 +393,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                     intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, bbsInfo)
                     intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
                     intent.putExtra(ConstUtils.PASS_URL_KEY, url)
-                    Log.d(TAG, "Inputted URL $url")
                     context.startActivity(intent)
                     true
                 }
@@ -423,14 +412,12 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
             val baseURL = URLUtils.getBaseUrl()
             val baseUri = Uri.parse(baseURL)
             val clickedUri = Uri.parse(unescapedURL)
-            Log.i(TAG, "checking with ${unescapedURL} ${clickedUri.host} ${baseUri.host} ${clickedUri.host == null} ${clickedUri.host == baseUri.host}")
             if (clickedUri.host == null || clickedUri.host == baseUri.host) {
                 // internal link
 
                 if (true) {
                     val rewriteRules: MutableMap<String, String> = HashMap()
                     var clickedURLPath = clickedUri.path
-                    Log.i(TAG,"clickedURLPath ${clickedURLPath}")
                     if (clickedURLPath == null) {
                         parseURLAndOpen(context,bbsInfo,userBriefInfo,unescapedURL)
                     }
@@ -440,10 +427,8 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                             clickedURLPath = clickedURLPath.substring(basedURLPath.length)
                         }
                     }
-                    Log.i(TAG,"new potiential clickedURLPath ${clickedURLPath}")
                     // only catch two type : forum_forumdisplay & forum_viewthread
                     // only 8.0+ support reverse copy
-                    Log.i(TAG,"new judge ${Build.VERSION.SDK_INT >= Build.VERSION_CODES.O} ${rewriteRules}")
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         // load from cache if not exist
                         val displayForumRewriteRule = UserPreferenceUtils.getRewriteRule(
@@ -473,8 +458,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                         if (homeSpaceRewriteRule != null) {
                             rewriteRules.put("home_space", homeSpaceRewriteRule)
                         }
-
-                        Log.i(TAG,"after fix  ${rewriteRules}")
 
                         if (rewriteRules.containsKey("forum_forumdisplay")) {
                             var rewriteRule = rewriteRules["forum_forumdisplay"]
@@ -513,7 +496,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                                     intent.putExtra(ConstUtils.PASS_FORUM_THREAD_KEY, clickedForum)
                                     intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, bbsInfo)
                                     intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
-                                    Log.d(TAG, "put base url " + bbsInfo.base_url)
                                     VibrateUtils.vibrateForClick(context)
                                     context.startActivity(intent)
                                     return true
@@ -533,7 +515,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                                 parseURLAndOpen(context,bbsInfo,userBriefInfo,unescapedURL)
                                 return true
                             }
-                            Log.i(TAG,"Match view thread ${rewriteRule} : ${clickedURLPath}")
                             // match template such as f{fid}-{page}
                             // crate reverse copy
                             rewriteRule = rewriteRule.replace("{tid}", "(?<tid>\\d+)")
@@ -572,7 +553,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                         if (rewriteRules.containsKey("home_space")) {
                             // match template such as t{tid}-{page}-{prevpage}
                             var rewriteRule = rewriteRules["home_space"]
-                            Log.d(TAG, "get home space url $rewriteRule")
                             UserPreferenceUtils.saveRewriteRule(
                                 context,
                                 bbsInfo,
@@ -634,7 +614,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, bbsInfo)
                             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
                             intent.putExtra(ConstUtils.PASS_URL_KEY, unescapedURL)
-                            Log.d(TAG, "Inputted URL $unescapedURL")
                             context.startActivity(intent)
                         }
                         .setPositiveButton(R.string.bbs_show_in_external_browser) { dialog, which ->
@@ -648,7 +627,6 @@ class bbsLinkMovementMethod(private val mOnLinkClickedListener: OnLinkClickedLis
                     intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, bbsInfo)
                     intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
                     intent.putExtra(ConstUtils.PASS_URL_KEY, unescapedURL)
-                    Log.d(TAG, "Inputted URL $unescapedURL")
                     context.startActivity(intent)
                     return true
                 }

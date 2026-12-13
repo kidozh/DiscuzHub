@@ -13,7 +13,6 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import android.graphics.drawable.Drawable
-import android.util.Log
 import android.view.View
 import android.widget.ImageView
 import androidx.fragment.app.Fragment
@@ -73,7 +72,6 @@ class SmileyFragment : Fragment() {
             return
         }
         val name = adapter!!.smileys!![position].code
-        Log.d(TAG, "get name $name")
         onSmileyPressed(name, d)
     }
 

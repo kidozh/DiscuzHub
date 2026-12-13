@@ -5,7 +5,6 @@ import android.graphics.Matrix;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.view.GestureDetector;
 import android.view.GestureDetector.OnGestureListener;
 import android.view.MotionEvent;
@@ -193,8 +192,6 @@ public class ScaleImageView extends AppCompatImageView implements OnGlobalLayout
              */
             int intrinsicWidth = drawable.getIntrinsicWidth();
             int intrinsicHeight = drawable.getIntrinsicHeight();
-            Log.e("SCALE_IMAGEVIEW", intrinsicWidth+":intrinsicWidth");
-            Log.e("SCALE_IMAGEVIEW", intrinsicHeight+":intrinsicHeight");
             // 如果图片宽度比控件宽度小  高度比控件大 需要缩小
             float scale = 1.0f ;
             if(width>intrinsicWidth && height<intrinsicHeight){
@@ -244,7 +241,6 @@ public class ScaleImageView extends AppCompatImageView implements OnGlobalLayout
         float scale = getScale() ;
         //捕获用户多指触控时缩放的比例
         float scaleFactor = detector.getScaleFactor();
-        Log.e("ScaleGestrueDetector", "scaleFactor:"+scaleFactor);
         if(getDrawable()==null){
             return true;
         }
@@ -291,10 +287,6 @@ public class ScaleImageView extends AppCompatImageView implements OnGlobalLayout
         //控件的宽和高
         int width = getWidth() ;
         int height = getHeight();
-        Log.i("top", "top:"+rect.top);
-        Log.i("left", "left:"+rect.left);
-        Log.i("right", "right:"+rect.right);
-        Log.i("bottom", "bottom:"+rect.bottom);
 
         //如果图片的宽和高大于控件的宽和高 在缩放过程中会产生border 进行偏移补偿
         if(rect.width() >= width){
@@ -327,13 +319,11 @@ public class ScaleImageView extends AppCompatImageView implements OnGlobalLayout
 
     @Override
     public boolean onScaleBegin(ScaleGestureDetector detector) {
-        Log.e("ScaleGestrueDetector", "onScaleBegin");
         return true;//修改为true 才会进入onScale()这个函数  否则多指触控一直走onScaleBegin方法 不走 onScale和 onScaleEnd方法
     }
 
     @Override
     public void onScaleEnd(ScaleGestureDetector detector) {
-        Log.e("ScaleGestrueDetector", "onScaleEnd");
     }
 
     @Override
@@ -352,7 +342,6 @@ public class ScaleImageView extends AppCompatImageView implements OnGlobalLayout
         float pointerY = 0 ;
         //拿到多点触控的数量
         int pointerCount = event.getPointerCount() ;
-        Log.i("pointerCount", "pointerCount:"+pointerCount);
         for (int i = 0; i < pointerCount; i++) {
             pointerX +=event.getX(i);
             pointerY +=event.getY(i);

@@ -3,7 +3,6 @@ package com.kidozh.discuzhub.utilities;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Color;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -143,7 +142,6 @@ public class bbsColorPicker extends PopupWindow implements AdapterView.OnItemCli
                 try {
                     color = Color.parseColor(str);
                 } catch (Exception e) {
-                    Log.e("color", color + "");
                     e.printStackTrace();
                 }
             }

@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.activities.ui.HotForums
 
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -78,7 +77,6 @@ class HotForumsFragment : Fragment() {
             viewLifecycleOwner,
             { errorMessage: ErrorMessage? ->
                 if (errorMessage != null) {
-                    Log.d(TAG, "Set error message " + errorMessage.key)
                     binding!!.errorView.visibility = View.VISIBLE
                     binding!!.errorContent.text = errorMessage.content
                     binding!!.errorValue.text = errorMessage.key
@@ -110,7 +108,6 @@ class HotForumsFragment : Fragment() {
                 } else {
                     binding!!.errorView.visibility = View.GONE
                 }
-                Log.d(TAG, "Get hot forums " + hotForumsResult.variables.hotForumList)
                 adapter!!.setHotForumList(hotForumsResult.variables.hotForumList)
             }
             dashBoardViewModel!!.hotForumCountMutableLiveData.postValue(adapter!!.itemCount)

@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Html
 import android.text.SpannableString
-import android.util.Log
 import android.view.MenuItem
 import android.view.View
 import android.widget.TextView
@@ -128,7 +127,6 @@ class UserProfileActivity : BaseStatusActivity(), UserFriendFragment.OnFragmentI
             if (discuz == null) {
                 finishAfterTransition()
             } else {
-                Log.d(TAG, "get bbs name " + discuz!!.site_name)
                 URLUtils.setBBS(discuz)
                 viewModel!!.setBBSInfo(discuz, user, userId)
             }
@@ -146,7 +144,6 @@ class UserProfileActivity : BaseStatusActivity(), UserFriendFragment.OnFragmentI
         viewModel!!.userProfileResultLiveData.observe(
             this
         ) { userProfileResult: UserProfileResult? ->
-            Log.d(TAG, "User profile result $userProfileResult")
             if (userProfileResult?.message != null){
                 // check with error
                 binding.errorConstraintLayout.visibility = View.VISIBLE
@@ -206,7 +203,6 @@ class UserProfileActivity : BaseStatusActivity(), UserFriendFragment.OnFragmentI
 
                 // signature
                 val sigHtml = userProfileResult.userProfileVariableResult!!.space.sigatureHtml
-                Log.d(TAG, "Signature html $sigHtml")
                 val myTagHandler = MyTagHandler(
                     application,
                     binding.userSignatureTextview,
@@ -415,7 +411,6 @@ class UserProfileActivity : BaseStatusActivity(), UserFriendFragment.OnFragmentI
             val privacySetting = spaceVariables.privacySetting
             // gender
             val genderPrivate = privacySetting.profilePrivacySetting.gender
-            Log.d(TAG, "Gender int " + spaceVariables.gender)
             userProfileItemList.add(
                 generateGenderUserProfileItem(
                     spaceVariables.gender,
@@ -504,7 +499,6 @@ class UserProfileActivity : BaseStatusActivity(), UserFriendFragment.OnFragmentI
                     privacySetting.profilePrivacySetting.bloodtype
                 )
             )
-            Log.d(TAG, "Blood type " + spaceVariables.bloodtype)
             return userProfileItemList
         }
     private val eduOccupationInfoList: List<UserProfileItem>
@@ -658,7 +652,6 @@ class UserProfileActivity : BaseStatusActivity(), UserFriendFragment.OnFragmentI
         }
 
     private fun configureViewPager() {
-        Log.d(TAG, "Configuring friend fragment")
 
         binding.showPersonalInfoTabLayout.setupWithViewPager(binding.showPersonalInfoViewpager)
         adapter = PersonalInfoViewPagerAdapter(
@@ -670,7 +663,6 @@ class UserProfileActivity : BaseStatusActivity(), UserFriendFragment.OnFragmentI
 
     override fun onFragmentInteraction(uri: Uri) {}
     override fun onRenderSuccessfully() {
-        Log.d(TAG, "Redraw view pager")
         binding.showPersonalInfoViewpager.invalidate()
         binding.showPersonalInfoViewpager.requestLayout()
     }
@@ -764,7 +756,6 @@ class UserProfileActivity : BaseStatusActivity(), UserFriendFragment.OnFragmentI
         }
 
         init {
-            Log.d(TAG, "refresh adapter")
         }
     }
 

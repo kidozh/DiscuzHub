@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -142,7 +141,6 @@ public class SmileyPicker extends PopupWindow {
 
 
         String name = adapter.getSmileys().get(position).getCode();
-        Log.d(TAG,"get name "+name);
 
         //String name = smileys.get(position).second;
 

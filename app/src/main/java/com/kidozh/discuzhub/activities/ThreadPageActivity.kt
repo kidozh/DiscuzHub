@@ -83,7 +83,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
         configureSwipeRefreshLayout()
         bindViewModel()
         configureReplyLayout()
-        Log.d(TAG, "start to get thread " + threadViewModel.threadStatusMutableLiveData.value!!.tid)
         threadViewModel.getThreadDetail(threadViewModel.threadStatusMutableLiveData.value!!)
 
     }
@@ -123,7 +122,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
         postAdapter = PostAdapter(discuz!!, user, ViewThreadQueryStatus(tid, threadViewModel.threadStatusMutableLiveData.value!!.page))
         networkIndicatorAdapter.successPageShown = false
         concatAdapter = ConcatAdapter(postAdapter, networkIndicatorAdapter)
-        Log.d(TAG, "Get tid " + thread.tid)
         threadViewModel.threadStatusMutableLiveData.value = ViewThreadQueryStatus(tid, page)
 
     }
@@ -147,7 +145,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
 
     fun bindViewModel(){
         threadViewModel.networkStatus.observe(this) { integer: Int ->
-            Log.d(TAG, "network changed $integer")
             when (integer) {
                 ConstUtils.NETWORK_STATUS_LOADING -> {
                     binding.postsSwipeRefreshLayout.isRefreshing = true
@@ -199,10 +196,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                 val status =
                     threadViewModel.threadStatusMutableLiveData.value as ViewThreadQueryStatus
                 postAdapter.setPosts(posts as MutableList<Post>, status, status.authorId)
-                Log.d(
-                    TAG,
-                    "GET page post " + posts.size + " returned ppp " + it.threadPostVariables.ppp
-                )
                 // deal with page
                 val allReplies = it.threadPostVariables.detailedThreadInfo.replies
                 // hardcoded for stable performance
@@ -211,10 +204,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                 if (cntPerpage == 0) {
                     cntPerpage = 15
                 }
-                Log.d(
-                    TAG,
-                    "Get all replies " + allReplies + " spinner pages " + allReplies / cntPerpage
-                )
                 // divide by 0 check
                 val spinnerPages = allReplies / cntPerpage + 1
                 // scroll if position is given
@@ -404,7 +393,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                 val page = position + 1
                 val status = threadViewModel.threadStatusMutableLiveData.value as ViewThreadQueryStatus
                 if(page != status.page){
-                    Log.d(TAG, "Page $page is selected ")
                     status.page = page
                     threadViewModel.getThreadDetail(status)
                 }
@@ -502,7 +490,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
     }
 
     private fun parseURLAndOpen(url: String) {
-        Log.d(TAG, "Parse and open URL $url")
         val uri = Uri.parse(url)
         if (uri != null && uri.path != null) {
             if (uri.getQueryParameter("mod") != null && uri.getQueryParameter("mod") == "redirect" && uri.getQueryParameter("goto") != null && uri.getQueryParameter("goto") == "findpost" && uri.getQueryParameter("pid") != null && uri.getQueryParameter("ptid") != null) {
@@ -515,7 +502,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                     redirectPid = pidString!!.toInt()
                 } catch (e: Exception) {
                 }
-                Log.d(TAG, "Find the current $redirectPid tid $redirectTid")
                 if (redirectTid != tid) {
                     val putThreadInfo = Thread()
                     putThreadInfo.tid = redirectTid
@@ -577,7 +563,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                 intent.putExtra(ConstUtils.PASS_FORUM_THREAD_KEY, clickedForum)
                 intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
                 intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
-                Log.d(TAG, "put base url " + discuz!!.base_url)
                 VibrateUtils.vibrateForClick(this)
                 startActivity(intent)
                 return
@@ -600,14 +585,12 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
             intent.putExtra(ConstUtils.PASS_URL_KEY, url)
-            Log.d(TAG, "Inputted URL $url")
             startActivity(intent)
         } else {
             val intent = Intent(this, InternalWebViewActivity::class.java)
             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
             intent.putExtra(ConstUtils.PASS_URL_KEY, url)
-            Log.d(TAG, "Inputted URL $url")
             startActivity(intent)
         }
     }
@@ -674,7 +657,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                                     intent.putExtra(ConstUtils.PASS_FORUM_THREAD_KEY, clickedForum)
                                     intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
                                     intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
-                                    Log.d(TAG, "put base url " + discuz!!.base_url)
                                     VibrateUtils.vibrateForClick(context)
                                     context.startActivity(intent)
                                     return
@@ -731,7 +713,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                         if (rewriteRules.containsKey("home_space")) {
                             // match template such as t{tid}-{page}-{prevpage}
                             var rewriteRule = rewriteRules["home_space"]
-                            Log.d(TAG, "get home space url $rewriteRule")
                             UserPreferenceUtils.saveRewriteRule(context, discuz!!, UserPreferenceUtils.REWRITE_HOME_SPACE, rewriteRule)
                             if (rewriteRule == null || clickedURLPath == null) {
                                 parseURLAndOpen(unescapedURL)
@@ -787,7 +768,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
                             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
                             intent.putExtra(ConstUtils.PASS_URL_KEY, unescapedURL)
-                            Log.d(TAG, "Inputted URL $unescapedURL")
                             startActivity(intent)
                         }
                         .setPositiveButton(R.string.bbs_show_in_external_browser) { dialog, which ->
@@ -801,12 +781,10 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                 intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
                 intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
                 intent.putExtra(ConstUtils.PASS_URL_KEY, unescapedURL)
-                Log.d(TAG, "Inputted URL $unescapedURL")
                 startActivity(intent)
                 return
             }
         }
-        Log.d(TAG, "You click $unescapedURL")
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -841,7 +819,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                 }
                 else{
                     var ppp = result.threadPostVariables.ppp
-                    Log.d(TAG,"get ppp "+ppp)
                     if(ppp == 0){
                         ppp = 15
                     }
@@ -849,7 +826,6 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                     val destinationPage:Int = position / ppp + 1
                     val destinationPosition = position % ppp
                     val status = threadViewModel.threadStatusMutableLiveData.value as ViewThreadQueryStatus
-                    Log.d(TAG,"get destination page "+destinationPage+" ppp "+ppp)
                     // check if this is current page
                     if(destinationPage == status.page){
                         Toasty.success(this,getString(R.string.scroll_to_pid_successfully,position)).show()

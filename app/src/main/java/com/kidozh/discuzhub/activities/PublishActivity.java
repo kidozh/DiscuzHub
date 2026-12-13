@@ -21,7 +21,6 @@ import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -226,7 +225,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
         postThreadViewModel.getThreadPostParameterResultMutableLiveData().observe(this, new Observer<PostParameterResult>() {
             @Override
             public void onChanged(PostParameterResult postParameterResult) {
-                if(postParameterResult !=null){
+                if(postParameterResult !=null && user != null && postParameterResult.permissionVariables.getMember_uid() == user.uid){
                     bbsPersonInfo = postParameterResult.permissionVariables.getUserBriefInfo();
                     formHash = postParameterResult.permissionVariables.formHash;
                     uploadHash = postParameterResult.permissionVariables.allowPerm.uploadHash;
@@ -244,11 +243,9 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
         postThreadViewModel.allowPermissionMutableLiveData.observe(this, new Observer<PostParameterResult.AllowPermission>() {
             @Override
             public void onChanged(PostParameterResult.AllowPermission allowPermission) {
-                Log.d(TAG,"get allow perm "+allowPermission);
                 if(allowPermission !=null){
                     uploadHash = allowPermission.uploadHash;
                     editorBarBinding.actionInsertPhoto.setVisibility(View.VISIBLE);
-                    Log.d(TAG,"recv upload hash "+uploadHash);
                 }
                 else {
 
@@ -264,7 +261,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                 if(ThreadDraft !=null){
                     // password rendering
                     String password = ThreadDraft.password;
-                    if(password.length()!=0){
+                    if(!TextUtils.isEmpty(password)){
                         editorBarBinding.actionSetPassword.setImageResource(R.drawable.ic_thread_password_24px);
                     }
                     else {
@@ -288,7 +285,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             @Override
             public void onChanged(SecureInfoResult secureInfoResult) {
                 if(secureInfoResult !=null){
-                    if(secureInfoResult.secureVariables == null){
+                    if(secureInfoResult.captchaUrl(discuz.base_url) == null){
                         // don't need a code
                         binding.bbsPostCaptchaEditText.setVisibility(View.GONE);
                         binding.bbsPostCaptchaImageview.setVisibility(View.GONE);
@@ -298,7 +295,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                         binding.bbsPostCaptchaImageview.setVisibility(View.VISIBLE);
                         binding.bbsPostCaptchaImageview.setImageDrawable(getDrawable(R.drawable.ic_captcha_placeholder_24px));
                         // need a captcha
-                        String captchaURL = secureInfoResult.secureVariables.secCodeURL;
+                        String captchaURL = secureInfoResult.captchaUrl(discuz.base_url);
                         String captchaImageURL = URLUtils.getSecCodeImageURL(secureInfoResult.secureVariables.secHash);
                         // load it
                         if(captchaURL == null){
@@ -380,7 +377,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                     if(draft!=null){
                         draft.uploadAttachmentList = uploadAttachments;
                         postThreadViewModel.bbsThreadDraftMutableLiveData.postValue(draft);
-                        Log.d(TAG,"Get attachment "+uploadAttachments.size()+ " DRAFT id" + draft.getId());
                     }
                 }
             });
@@ -471,27 +467,27 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
     public void onClick(final View view) {
         int id = view.getId();
         if (id == R.id.action_bold) {
-                handleInsert("[b][/b]");
+            handleInsert("[b][/b]");
         } else if (id == R.id.action_italic) {
-                handleInsert("[i][/i]");
+            handleInsert("[i][/i]");
         } else if (id == R.id.action_quote) {
-                handleInsert("[quote][/quote]");
+            handleInsert("[quote][/quote]");
         } else if (id == R.id.action_color_text) {
-                myColorPicker.showAsDropDown(view, 0, 10);
+            myColorPicker.showAsDropDown(view, 0, 10);
         } else if (id == R.id.action_emotion) {
 
-                ((ImageView) view).setColorFilter(R.color.colorAccent);
-                smileyPicker.showAsDropDown(view, 0, 10);
-                smileyPicker.setOnDismissListener(() -> ((ImageView) view).setImageResource(R.drawable.ic_edit_emoticon_24dp));
+            ((ImageView) view).setColorFilter(R.color.colorAccent);
+            smileyPicker.showAsDropDown(view, 0, 10);
+            smileyPicker.setOnDismissListener(() -> ((ImageView) view).setImageResource(R.drawable.ic_edit_emoticon_24dp));
         } else if (id == R.id.action_insert_photo) {
-                if (TextUtils.isEmpty(uploadHash)) {
-                    Toasty.error(PublishActivity.this, getString(R.string.bbs_post_thread_cannot_upload_picture), Toast.LENGTH_SHORT).show();
-                } else {
-                    startActivityForResult(getPickImageChooserIntent(), ConstUtils.REQUEST_CODE_PICK_A_PICTURE);
+            if (TextUtils.isEmpty(uploadHash)) {
+                Toasty.error(PublishActivity.this, getString(R.string.bbs_post_thread_cannot_upload_picture), Toast.LENGTH_SHORT).show();
+            } else {
+                startActivityForResult(getPickImageChooserIntent(), ConstUtils.REQUEST_CODE_PICK_A_PICTURE);
             }
         } else if (id == R.id.action_insert_link) {
-                PostThreadInsertLinkDialogFragment fragment = new PostThreadInsertLinkDialogFragment();
-                fragment.show(getSupportFragmentManager(),PostThreadPasswordDialogFragment.class.getSimpleName());
+            PostThreadInsertLinkDialogFragment fragment = new PostThreadInsertLinkDialogFragment();
+            fragment.show(getSupportFragmentManager(),PostThreadPasswordDialogFragment.class.getSimpleName());
         }
 
     }
@@ -634,7 +630,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                     .getInstance(context)
                     .getbbsThreadDraftDao().insert(insertThreadDraft);
             insertThreadDraft.setId( (int) inserted);
-            Log.d(TAG, "add forum into database"+insertThreadDraft.subject+insertThreadDraft.getId());
 
             return null;
         }
@@ -700,7 +695,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             try {
                 image = File.createTempFile(imageFileName, ".jpg", storageDir);
                 curOutputFilePath = image.getAbsolutePath();
-                Log.d(TAG, "create file success " + image.getAbsolutePath());
             } catch (IOException e) {
                 e.printStackTrace();
             }
@@ -767,7 +761,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
-        Log.v(TAG, "REQUEST_CODE:" + requestCode + "result:" + resultCode);
         if (resultCode == Activity.RESULT_OK && requestCode == ConstUtils.REQUEST_CODE_PICK_A_PICTURE) {
             Bitmap bitmap = null;
             if (getPickImageResultUri(data) != null) {
@@ -778,14 +771,12 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                     e.printStackTrace();
                 }
             } else {
-                Log.d(TAG, "get intent "+ data);
                 if(data!=null && data.hasExtra("data")){
 
                     // bitmap = (Bitmap) data.getExtras().get("data");
                     bitmap = data.getParcelableExtra("data");
                 }
                 else {
-                    Log.d(TAG, "Bitmap data is null");
                     if(curOutputFilePath !=null){
                         try{
                             FileInputStream mFis = new FileInputStream(curOutputFilePath);
@@ -812,7 +803,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             // upload an attachments
             Uri uri = data.getData();
             if(uri !=null){
-                Log.d(TAG,"get uri "+uri.getPath());
                 try {
                     String path = uri.getPath();
                     String filename = path.substring(path.lastIndexOf("/") + 1, path.length());
@@ -822,7 +812,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                         uploadAttachment(fileBytes,filename);
                     }
                     else {
-                        Log.d(TAG,"Input stream is null ");
                     }
 
 
@@ -868,7 +857,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                 .addFormDataPart("uid",String.valueOf(bbsPersonInfo.uid))
                 .addFormDataPart("hash",uploadHash)
                 .build();
-        Log.d(TAG,"Send attachment url "+ URLUtils.getSWFUploadAttachmentUrl(fid));
         Request request = new Request.Builder()
                 .url(URLUtils.getSWFUploadAttachmentUrl(fid))
                 .post(multipartBody)
@@ -884,7 +872,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             public void onResponse(Call call, Response response) throws IOException {
                 if(response.isSuccessful() && response.body() !=null){
                     String s = response.body().string();
-                    Log.d(TAG,"upload a file "+s);
                     try{
                         int resCode = Integer.parseInt(s);
                         if(resCode >= 0){
@@ -893,7 +880,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                             UploadAttachment uploadAttachment = new UploadAttachment(resCode,filename);
                             if(draft!=null){
                                 uploadAttachment.setEmpId(draft.getId());
-                                Log.d(TAG,"Insert attachment "+draft.getId());
                             }
                             else {
                                 uploadAttachment.setEmpId(1);
@@ -959,7 +945,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             uploadDialog.setMessage(getString(R.string.bbs_thread_uploading_picture));
             uploadDialog.setCancelable(false);
             uploadDialog.show();
-            Log.d(TAG,"Uploading picture "+bitmap.getWidth()+" "+bitmap.getHeight());
 
             byte[] bytes = bitmap2Bytes(bitmap);
             returnBitmap = bitmap;
@@ -975,7 +960,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                     .addFormDataPart("hash",uploadHash)
                     .build();
 
-            Log.d(TAG,"UID "+bbsPersonInfo.uid+" hash "+uploadHash+" "+bytes.length);
 
 
             request = new Request.Builder()
@@ -1019,7 +1003,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
         @Override
         protected void onPostExecute(String s) {
-            Log.d(TAG,"get information " +s);
             Map<String, String> uploadImageErrors = new HashMap<String, String>() {{
                 put("-1", "内部服务器错误");
                 put("0", "上传成功");
@@ -1089,7 +1072,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
         getSupportActionBar().setDisplayShowTitleEnabled(true);
         getSupportActionBar().setTitle(getString(R.string.bbs_post_thread));
         getSupportActionBar().setSubtitle(forumName);
-        Log.d(TAG,"is a post ?"+postType+" "+replyPost);
         if(isAPostReply()){
             if(replyPost !=null){
                 getSupportActionBar().setTitle(getString(R.string.reply_post_title,replyPost.author,replyPost.pid));
@@ -1106,7 +1088,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
     }
 
     private Boolean checkIfThreadCanBePosted(){
-        if(uploadHash == null){
+        if(TextUtils.isEmpty(formHash) || TextUtils.isEmpty(fid) || !fid.matches("[1-9][0-9]{0,8}")){
             return false;
         }
         else if(!isAPostReply() && TextUtils.isEmpty(binding.bbsPostThreadSubjectEditText.getText().toString().trim())){
@@ -1120,7 +1102,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
     private boolean needCaptcha(){
         if(postThreadViewModel == null
                 || postThreadViewModel.getSecureInfoResultMutableLiveData().getValue()==null
-                || postThreadViewModel.getSecureInfoResultMutableLiveData().getValue().secureVariables==null){
+                || postThreadViewModel.getSecureInfoResultMutableLiveData().getValue().captchaUrl(discuz.base_url)==null){
             return false;
         }
         else {
@@ -1159,7 +1141,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                 password = threadDraft.password;
             }
 
-            if(password.length()>0){
+            if(!TextUtils.isEmpty(password)){
                 message += String.format(Locale.US,"[password]%s[/password]",password);
             }
             if(!isAPostReply()){
@@ -1203,7 +1185,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                 }
             }
 
-            if(threadCategoryKeys!=null && threadCategoryKeys.size() >0){
+            if(selectPos >= 0 && selectPos < threadCategoryKeys.size()){
                 String typeId = threadCategoryKeys.get(selectPos);
                 formBody.add("typeid",typeId);
             }
@@ -1330,7 +1312,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             }
             else {
                 // int fidInt = Integer.parseInt(fid);
-                int fidInt = 0;
+                int fidInt = Integer.parseInt(fid);
                 builder.url(URLUtils.getReplyThreadUrl(fidInt,tid));
 
             }
@@ -1362,11 +1344,10 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getApplicationContext()) ;
             boolean autoPostBackup = prefs.getBoolean(getString(R.string.preference_key_send_post_backup),true);
             ThreadDraft threadDraft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
-            if(autoPostBackup && !isAPostReply()){
+            if(autoPostBackup && !isAPostReply() && threadDraft != null){
                 new addThreadDraftTask(getApplicationContext(),threadDraft).execute();
             }
 
-            Log.d(TAG,"get post information"+s);
             String message = bbsParseUtils.parsePostThreadInfo(s);
             if(message == null){
                 message = getString(R.string.not_known);
@@ -1383,7 +1364,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             }
             else {
                 Toasty.error(getApplicationContext(),message,Toast.LENGTH_SHORT).show();
-                if(!isAPostReply()){
+                if(!autoPostBackup && !isAPostReply() && threadDraft != null){
                     new addThreadDraftTask(getApplicationContext(),threadDraft).execute();
                 }
 

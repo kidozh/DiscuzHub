@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.activities.ui.NewThreads
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import com.kidozh.discuzhub.R
@@ -50,11 +49,9 @@ class NewThreadsViewModel(application: Application) : AndroidViewModel(applicati
     fun sendAllForumRequest(){
         val indexCall = service.indexResult()
         isLoadingMutableLiveData.postValue(true)
-        Log.d(TAG,"Send index request ${indexCall.request()}")
         indexCall.enqueue(object : Callback<DiscuzIndexResult> {
             override fun onResponse(call: Call<DiscuzIndexResult>, response: Response<DiscuzIndexResult>) {
                 isLoadingMutableLiveData.postValue(false)
-                Log.d(TAG,"GET all forum index "+response.body())
                 if (response.isSuccessful && response.body() != null) {
                     discuzIndexMutableLiveData.postValue(response.body())
                 } else {
@@ -77,12 +74,10 @@ class NewThreadsViewModel(application: Application) : AndroidViewModel(applicati
 
     fun loadNewThreads(){
         val bbsIndex  = discuzIndexMutableLiveData.value
-        Log.d(TAG, "START to get new threads $bbsIndex")
         if(bbsIndex!=null){
             val page = pageMutableLiveData.value as Int
             val start = page * 20
             val forums = bbsIndex.forumVariables.forumList
-            Log.d(TAG, "forum list "+forums)
             if(forums != null && forums.size != 0){
                 var fidsString = ""
 
@@ -90,7 +85,6 @@ class NewThreadsViewModel(application: Application) : AndroidViewModel(applicati
                     fidsString+= forum.fid.toString()+","
                 }
                 val call = service.newThreadsResult(fidsString,start)
-                Log.d(TAG,"Send new threads request ${call.request()}")
                 isLoadingMutableLiveData.postValue(true)
                 call.enqueue(object :Callback<NewThreadsResult>{
                     override fun onResponse(call: Call<NewThreadsResult>, response: Response<NewThreadsResult>) {

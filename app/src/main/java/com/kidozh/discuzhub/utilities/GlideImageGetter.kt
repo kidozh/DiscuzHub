@@ -19,7 +19,6 @@ import android.text.Spanned
 import android.text.style.ClickableSpan
 import android.text.style.ImageSpan
 import android.text.style.StrikethroughSpan
-import android.util.Log
 import android.view.View
 import android.widget.TextView
 import com.bumptech.glide.Glide
@@ -78,7 +77,6 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
         }
         // judge network status
         if (canDownloadImageOrFile(context)) {
-            Log.d(TAG, "load the picture from network $source")
             val glideUrl = GlideUrl(source)
             Glide.with(context)
                 .load(glideUrl)
@@ -86,7 +84,6 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
                 .placeholder(R.drawable.ic_loading_picture)
                 .into(currentDrawable)
         } else {
-            Log.d(TAG, "load the picture from cache $source")
             val glideUrl = GlideUrl(source)
             Glide.with(context)
                 .load(glideUrl)
@@ -122,7 +119,6 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
             super.onLoadFailed(errorDrawable)
             val width = errorDrawable!!.intrinsicWidth
             val height = errorDrawable.intrinsicHeight
-            Log.d(TAG, "Unable to get the image $errorDrawable W $width H $height")
             myDrawable.setBounds(0, 0, width, height)
             errorDrawable.setBounds(0, 0, width, height)
             myDrawable.drawable = errorDrawable
@@ -160,11 +156,9 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
                 val DRAWABLE_SIMLEY_THRESHOLD = 10000
                 // Rescale to image
                 val screenWidth = textView.measuredWidth
-                Log.d(TAG, "Screen width $screenWidth image width $width")
                 if (screenWidth != 0 && width * height > DRAWABLE_SIMLEY_THRESHOLD) {
                     val rescaleFactor = screenWidth.toDouble() / width
                     val newHeight = (height * rescaleFactor).toInt()
-                    Log.d(TAG, "rescaleFactor $rescaleFactor image new height $newHeight")
                     if (width * height > DRAWABLE_COMPRESS_THRESHOLD) {
                         // compress it for swift display
                         var bitmap = DrawableToBitmap(drawable)
@@ -180,7 +174,6 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
                     drawable.setBounds(0, 0, screenWidth, newHeight)
                     resource.setBounds(0, 0, screenWidth, newHeight)
                 } else if (screenWidth == 0) {
-                    Log.d(TAG, "Get textview width : 0")
                     myDrawable.setBounds(0, 0, width, height)
                     drawable.setBounds(0, 0, width, height)
                     resource.setBounds(0, 0, width, height)
@@ -257,7 +250,6 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
                     return
                 }
                 isLoading = true
-                Log.d(TAG, "You pressed image URL $url")
                 client = getPreferredClient(mContext)
                 val factory = OkHttpUrlLoader.Factory(client)
                 Glide.get(mContext)
@@ -265,7 +257,6 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
                     .replace(GlideUrl::class.java, InputStream::class.java, factory)
                 // need to judge whether the image is cached or not
                 // find from imageGetter!
-                Log.d(TAG, "You press the image ")
                 if (urlDrawableMapper.containsKey(url) && urlDrawableMapper[url] != null) {
                     val drawableTargetList: List<GlideDrawableTarget>? = urlDrawableMapper[url]
                     // update all target
@@ -282,7 +273,6 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
                                 target: Target<Drawable>,
                                 isFirstResource: Boolean
                             ): Boolean {
-                                Log.d(TAG, "Can't find the image! ")
                                 isLoading = false
                                 val handler = Handler(Looper.getMainLooper())
                                 // update all drawable target
@@ -306,7 +296,6 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
                                 dataSource: DataSource,
                                 isFirstResource: Boolean
                             ): Boolean {
-                                Log.d(TAG, "Find the image! Goes to other activity")
                                 isLoading = false
                                 val intent = Intent(mContext, FullImageActivity::class.java)
                                 intent.putExtra("URL", url)
@@ -317,7 +306,6 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
                         })
                         .submit()
                 } else {
-                    Log.d(TAG, "Can not find the drawable via URL $url")
                 }
             }
         }

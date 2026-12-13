@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.activities.ui.UserFriend
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import com.kidozh.discuzhub.R
@@ -72,7 +71,6 @@ class UserFriendViewModel(application: Application) : AndroidViewModel(applicati
             userFriendListMutableData.postValue(ArrayList())
         }
         val apiStr = URLUtils.getFriendApiUrlByUid(uid, page)
-        Log.d(TAG,"Send request to "+apiStr);
         val request = Request.Builder()
                 .url(apiStr)
                 .build()
@@ -87,7 +85,6 @@ class UserFriendViewModel(application: Application) : AndroidViewModel(applicati
                 if (response.isSuccessful && response.body != null){
                     isLoadingMutableLiveData.postValue(false)
                     val s = response.body!!.string()
-                    Log.d(TAG,s);
                     val friendsResult = bbsParseUtils.parseUserFriendsResult(s)
 
 
@@ -98,7 +95,6 @@ class UserFriendViewModel(application: Application) : AndroidViewModel(applicati
 
                         if (currentFriendList !=null) {
                             currentFriendList.addAll(userFriendList)
-                            Log.d(TAG,"get new friend list size "+userFriendList.size);
                             newFriendListMutableLiveData.postValue(userFriendList as MutableList<UserFriend>)
                         }
                         else{
@@ -111,7 +107,6 @@ class UserFriendViewModel(application: Application) : AndroidViewModel(applicati
 
                         var currentFriendNum  = currentFriendList.size ?:0
                         var totalFriendNum = max(friendsResult.friendVariables!!.count,friendCounts)
-                        Log.d(TAG,"total count "+ currentFriendList.size +" required "+totalFriendNum+" "+currentFriendNum);
                         if(totalFriendNum > currentFriendNum ){
                             loadAllMutableLiveData.postValue(false)
                             page += 1

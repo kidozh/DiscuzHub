@@ -5,7 +5,6 @@ import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.text.TextUtils
-import android.util.Log
 import android.util.Pair
 import android.view.LayoutInflater
 import android.view.View
@@ -62,7 +61,6 @@ class FavoriteThreadAdapter :
                 holder.description.text = favoriteThread.description
             }
             holder.publishAt.text = getLocalePastTimeString(context!!, favoriteThread.date)
-            Log.d(TAG, "get publish date " + favoriteThread.date)
             holder.replyNumber.text =
                 context.getString(R.string.bbs_thread_reply_number, favoriteThread.replies)
             if (favoriteThread.favid == 0) {

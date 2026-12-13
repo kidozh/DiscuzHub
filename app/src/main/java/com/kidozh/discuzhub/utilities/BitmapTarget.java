@@ -66,7 +66,6 @@ class BitmapTarget extends SimpleTarget<Bitmap> {
         myDrawable.setBounds(0,0,screenWidth,newHeight);
         errorDrawable.setBounds(0,0,screenWidth,newHeight);
 
-        Log.d(TAG,"Failed to load the image in the textview "+width + " "+height+" Scale factor "+rescaleFactor);
 
         myDrawable.setDrawable(errorDrawable);
 
@@ -92,14 +91,12 @@ class BitmapTarget extends SimpleTarget<Bitmap> {
 ////        wm.getDefaultDisplay().getMetrics(outMetrics);
         // int screenWidth = outMetrics.widthPixels - textView.getPaddingLeft() - textView.getPaddingRight();
         int screenWidth =  textView.getWidth();
-        Log.d(TAG,"Screen width "+screenWidth+" image width "+width);
         if (screenWidth / width < 3){
             double rescaleFactor = ((double) screenWidth) / width;
             if(rescaleFactor <=0){
                 rescaleFactor = 1;
             }
             int newHeight = (int) (height * rescaleFactor);
-            Log.d(TAG,"rescaleFactor "+rescaleFactor+" image new height "+newHeight);
             myDrawable.setBounds(0,0,screenWidth,newHeight);
             drawable.setBounds(0,0,screenWidth,newHeight);
         }
@@ -107,7 +104,6 @@ class BitmapTarget extends SimpleTarget<Bitmap> {
             myDrawable.setBounds(0,0,width*2,height*2);
             drawable.setBounds(0,0,width*2,height*2);
         }
-        Log.d(TAG, "Get bit map "+width);
         myDrawable.setDrawable(drawable);
 
         new Handler(Looper.getMainLooper()).post(new Runnable() {
@@ -118,7 +114,6 @@ class BitmapTarget extends SimpleTarget<Bitmap> {
                     @Override
                     public void run() {
                         CharSequence t = textView.getText();
-                        Log.d(TAG,"refreshing textview...");
                         textView.refreshDrawableState();
                         textView.invalidateDrawable(myDrawable);
                         textView.setText(t, TextView.BufferType.SPANNABLE);
@@ -142,7 +137,6 @@ class BitmapTarget extends SimpleTarget<Bitmap> {
     public void onLoadCleared(@Nullable Drawable placeholder) {
         int width=placeholder.getIntrinsicWidth() ;
         int height=placeholder.getIntrinsicHeight();
-        Log.d(TAG,"placeholder width "+width+" image height "+height);
         myDrawable.setBounds(0,0,width,height);
         myDrawable.setDrawable(placeholder);
         textView.setText(textView.getText());

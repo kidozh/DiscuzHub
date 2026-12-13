@@ -126,7 +126,6 @@ class GlideImageTarget extends CustomTarget<Drawable> {
                     @Override
                     public void run() {
                         CharSequence t = textView.getText();
-                        Log.d(TAG,"refreshing textview...");
                         textView.refreshDrawableState();
                         textView.invalidateDrawable(myDrawable);
                         textView.setText(t, TextView.BufferType.SPANNABLE);
@@ -150,7 +149,6 @@ class GlideImageTarget extends CustomTarget<Drawable> {
     public void onLoadCleared(@Nullable Drawable placeholder) {
         int width=placeholder.getIntrinsicWidth() ;
         int height=placeholder.getIntrinsicHeight();
-        Log.d(TAG,"placeholder width "+width+" image height "+height);
         myDrawable.setBounds(0,0,width,height);
         myDrawable.setDrawable(placeholder);
         textView.setText(textView.getText());

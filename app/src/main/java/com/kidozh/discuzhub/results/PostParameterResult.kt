@@ -17,6 +17,7 @@ class PostParameterResult : BaseResult() {
         var allowPerm: AllowPermission = AllowPermission()
     }
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     class AllowPermission {
         @JsonProperty("allowpost")
         @JsonDeserialize(using = OneZeroBooleanJsonDeserializer::class)
@@ -38,6 +39,7 @@ class PostParameterResult : BaseResult() {
         var uploadHash: String = ""
     }
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     class UploadSize {
         @JsonIgnoreProperties(ignoreUnknown = true)
         @JsonFormat(shape = JsonFormat.Shape.STRING)

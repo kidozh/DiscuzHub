@@ -39,7 +39,7 @@ object NetworkUtils {
     }
 
     private fun getSafeOkHttpClient(context: Context): OkHttpClient {
-        val mBuilder = OkHttpClient.Builder()
+        val mBuilder = OkHttpClient.Builder().retryOnConnectionFailure(false)
         mBuilder.readTimeout(READ_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .writeTimeout(WRITE_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .connectTimeout(CONNECT_TIMEOUT.toLong(), TimeUnit.SECONDS)
@@ -51,7 +51,7 @@ object NetworkUtils {
             PersistentCookieJar(SetCookieCache(), SharedPrefsCookiePersistor(context))
         cookieJar.clearSession()
         cookieJar.clear()
-        val mBuilder: OkHttpClient.Builder = OkHttpClient.Builder().cookieJar(cookieJar)
+        val mBuilder: OkHttpClient.Builder = OkHttpClient.Builder().retryOnConnectionFailure(false).cookieJar(cookieJar).addInterceptor(com.kidozh.discuzhub.hub.ReplyNotice())
         mBuilder.readTimeout(READ_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .writeTimeout(WRITE_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .connectTimeout(CONNECT_TIMEOUT.toLong(), TimeUnit.SECONDS)
@@ -90,7 +90,7 @@ object NetworkUtils {
             prefs.getString(context.getString(R.string.preference_key_use_browser_client), "NONE")
         return if ("ANDROID" == uaString) {
             try {
-                val useragent = WebView(context).settings.userAgentString
+                val useragent = android.webkit.WebSettings.getDefaultUserAgent(context)
                 // Log.d(TAG,"UA "+useragent);
                 mBuilder.addInterceptor(Interceptor { chain ->
                     val original: Request = chain.request()
@@ -157,7 +157,7 @@ object NetworkUtils {
                 )
             )
         )
-        val mBuilder: OkHttpClient.Builder = OkHttpClient.Builder().cookieJar(cookieJar)
+        val mBuilder: OkHttpClient.Builder = OkHttpClient.Builder().retryOnConnectionFailure(false).cookieJar(cookieJar).addInterceptor(com.kidozh.discuzhub.hub.ReplyNotice())
         mBuilder
             .readTimeout(READ_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .writeTimeout(WRITE_TIMEOUT.toLong(), TimeUnit.SECONDS)
@@ -180,7 +180,7 @@ object NetworkUtils {
                 )
             )
         )
-        val mBuilder: OkHttpClient.Builder = OkHttpClient.Builder().cookieJar(cookieJar)
+        val mBuilder: OkHttpClient.Builder = OkHttpClient.Builder().retryOnConnectionFailure(false).cookieJar(cookieJar).addInterceptor(com.kidozh.discuzhub.hub.ReplyNotice())
         mBuilder
             .readTimeout(READ_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .writeTimeout(WRITE_TIMEOUT.toLong(), TimeUnit.SECONDS)

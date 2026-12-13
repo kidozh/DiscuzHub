@@ -2,7 +2,6 @@ package com.kidozh.discuzhub.activities
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -37,7 +36,18 @@ open class BaseStatusActivity : AppCompatActivity(), BaseStatusInteract {
         configureTheme()
         configureDarkMode()
         // allow adaptive color
-        DynamicColors.applyToActivitiesIfAvailable(application)
+        DynamicColors.applyToActivityIfAvailable(this)
+        // These XML screens predate enforced edge-to-edge. Keep touch targets clear of system bars.
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            val content = findViewById<android.view.View>(android.R.id.content)
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+                val safe = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                    or androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+                    or androidx.core.view.WindowInsetsCompat.Type.ime())
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+                insets
+            }
+        }
     }
 
     private var themeIndex : Int = 0
@@ -47,7 +57,7 @@ open class BaseStatusActivity : AppCompatActivity(), BaseStatusInteract {
     private fun configureTheme(){
         val position = UserPreferenceUtils.getThemeIndex(this)
         themeIndex = position
-        if(position < styleList.size){
+        if(position in styleList.indices){
 
             setTheme(styleList[position])
             //theme.applyStyle(styleList[position],true)
@@ -95,7 +105,7 @@ open class BaseStatusActivity : AppCompatActivity(), BaseStatusInteract {
     override fun onResume() {
         super.onResume()
         val position = UserPreferenceUtils.getThemeIndex(this)
-        if(position < styleList.size){
+        if(position in styleList.indices){
 
             setTheme(styleList[position])
             //theme.applyStyle(styleList[position],true)
@@ -123,7 +133,6 @@ open class BaseStatusActivity : AppCompatActivity(), BaseStatusInteract {
                 return;
             }
             baseStatusViewModel.notifyExpiredUserId.value = user!!.uid
-            Log.d(TAG,"Recv variable result ${variableResults.member_uid} , real name ${user!!.uid}")
             // launch a dialog
             val alertDialog = AlertDialog.Builder(this)
                 .setTitle(getString(R.string.user_relogin, user!!.username))

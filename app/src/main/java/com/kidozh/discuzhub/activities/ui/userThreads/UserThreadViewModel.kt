@@ -66,7 +66,6 @@ class UserThreadViewModel(application: Application) : AndroidViewModel(applicati
                         if (newThreadList != null) {
                             totalList.addAll(newThreadList)
                         }
-                        Log.d(TAG,"Get total user thread size "+totalList.size)
                         totalThreadList.postValue(totalList)
                     }
 

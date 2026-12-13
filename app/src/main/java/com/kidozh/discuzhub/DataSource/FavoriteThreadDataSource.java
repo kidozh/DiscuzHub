@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.DataSource;
 
 import android.content.Context;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
@@ -48,7 +47,6 @@ public class FavoriteThreadDataSource extends PageKeyedDataSource<Integer, Favor
     public void loadInitial(@NonNull LoadInitialParams<Integer> params, @NonNull LoadInitialCallback<Integer, FavoriteThread> callback) {
         networkStateLiveData.postValue(ConstUtils.NETWORK_STATUS_LOADING);
         String url = URLUtils.getFavoriteThreadListURL(1,params.requestedLoadSize);
-        Log.d(TAG,"get params "+params.requestedLoadSize+" url : "+url);
         Request request = new Request.Builder()
                 .url(url)
                 .build();
@@ -92,7 +90,6 @@ public class FavoriteThreadDataSource extends PageKeyedDataSource<Integer, Favor
     public void loadAfter(@NonNull LoadParams<Integer> params, @NonNull LoadCallback<Integer, FavoriteThread> callback) {
         networkStateLiveData.postValue(ConstUtils.NETWORK_STATUS_LOADING);
         String url = URLUtils.getFavoriteThreadListURL(params.key,params.requestedLoadSize);
-        Log.d(TAG,"get params "+params.requestedLoadSize+" url : "+url);
         Request request = new Request.Builder()
                 .url(url)
                 .build();

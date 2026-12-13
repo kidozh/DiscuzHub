@@ -2,7 +2,6 @@ package com.kidozh.discuzhub.viewModels
 
 import android.app.Application
 import android.text.TextUtils
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -83,7 +82,6 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
             val retrofit = NetworkUtils.getRetrofitInstance(bbsInfo.base_url, client)
             val service = retrofit.create(DiscuzApiService::class.java)
             val secureInfoResultCall = service.secureResult("post")
-            Log.d(TAG,"Send secure info ${secureInfoResultCall.request()}")
             secureInfoResultCall.enqueue(object : Callback<SecureInfoResult?> {
                 override fun onResponse(call: Call<SecureInfoResult?>, response: Response<SecureInfoResult?>) {
                     if (response.isSuccessful && response.body() != null) {
@@ -108,7 +106,6 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
         }
         networkStatus.postValue(ConstUtils.NETWORK_STATUS_LOADING)
         // bbsThreadStatus threadStatus = threadStatusMutableLiveData.getValue();
-        Log.d(TAG,"GET thread detail by status "+viewThreadQueryStatus.tid+" PAGE "+viewThreadQueryStatus.page)
         threadStatusMutableLiveData.postValue(viewThreadQueryStatus)
         if (viewThreadQueryStatus.page == 1) {
             // clear it first
@@ -140,11 +137,11 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
                     val postInfoList = threadResult.threadPostVariables.postList
                     // remove null object
                     if (postInfoList.isNotEmpty()) {
-                        val totalPosts = totalPostListLiveData.value as MutableList<Post>
-                        Log.d(TAG,"GET posts "+postInfoList.size+" total posts "+totalPosts.size)
+                        val totalPosts = if (viewThreadQueryStatus.page == 1) mutableListOf()
+                            else totalPostListLiveData.value.orEmpty().toMutableList()
                         totalPosts.addAll(postInfoList.toList())
                         // totalPostListLiveData.postValue(postInfoList)
-                        totalPostListLiveData.postValue(totalPosts.toList())
+                        totalPostListLiveData.postValue(totalPosts.distinctBy { it.pid })
                         totalThreadSize = totalPosts.size
 
                     } else {
@@ -155,7 +152,6 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
                         // rollback
                         if (viewThreadQueryStatus.page != 1) {
                             viewThreadQueryStatus.page -= 1
-                            Log.d(TAG, "Roll back page when page to " + viewThreadQueryStatus.page)
                             threadStatusMutableLiveData.postValue(viewThreadQueryStatus)
                         }
                     }
@@ -164,12 +160,12 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
                         networkStatus.postValue(ConstUtils.NETWORK_STATUS_FAILED)
                     }
 
+                    if (postInfoList.isEmpty() || threadResult.message != null) return
                     // load all?
                     val maxThreadNumber = detailedThreadInfo.replies
                     val currentThreadList: List<Post> = totalPostListLiveData.value as List<Post>
                     val totalThreadCommentsNumber = currentThreadList.size
 
-                    Log.d(TAG, "PAGE " + viewThreadQueryStatus.page + " MAX POSITION " + maxThreadNumber + " CUR " + totalThreadCommentsNumber + " " + totalThreadSize)
                     if (totalThreadSize >= maxThreadNumber + 1) {
                         networkStatus.postValue(ConstUtils.NETWORK_STATUS_LOADED_ALL)
                     } else {
@@ -179,10 +175,8 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
                     // networkStatus.postValue(ConstUtils.NETWORK_STATUS_SUCCESSFULLY);
                 } else {
                     val responseString = response.errorBody()?.string()
-                    Log.i(TAG,"response error body ${responseString}")
                     try{
 
-                        Log.i(TAG,"REsp Error RAW ${responseString}")
                         val objectMapper = ObjectMapper()
                         objectMapper.readValue(responseString,ThreadResult::class.java)
 
@@ -195,7 +189,6 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
                             getApplication<Application>().getString(R.string.discuz_network_unsuccessful, response.message())))
                     if (viewThreadQueryStatus.page != 1) {
                         viewThreadQueryStatus.page -= 1
-                        Log.d(TAG, "Roll back page when page to " + viewThreadQueryStatus.page)
                         threadStatusMutableLiveData.postValue(viewThreadQueryStatus)
                     }
                     networkStatus.postValue(ConstUtils.NETWORK_STATUS_FAILED)
@@ -212,7 +205,6 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
                 networkStatus.postValue(ConstUtils.NETWORK_STATUS_FAILED)
             }
         })
-        Log.d(TAG, "Send request to ${threadResultCall.request()}")
     }
 
     fun recommendThread(tid: Int, recommend: Boolean) {
@@ -252,12 +244,10 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
         val retrofit = NetworkUtils.getRetrofitInstance(bbsInfo.base_url, client)
         val service = retrofit.create(DiscuzApiService::class.java)
         val buyThreadResultCall = service.getThreadPriceInfo(tid)
-        Log.d(TAG, "Send price information " + buyThreadResultCall.request().toString())
         buyThreadResultCall.enqueue(object : Callback<BuyThreadResult?> {
             override fun onResponse(call: Call<BuyThreadResult?>, response: Response<BuyThreadResult?>) {
                 if (response.isSuccessful && response.body() != null) {
                     threadPriceInfoMutableLiveData.postValue(response.body())
-                    Log.d(TAG, "Get price information " + response.toString() + response.body())
                 } else {
                     interactErrorMutableLiveData.postValue(ErrorMessage(response.code().toString(),
                             getApplication<Application>().getString(R.string.discuz_network_unsuccessful,
@@ -283,7 +273,6 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             service.reportPost(formHashValue, pid, message, message)
         }
-        Log.d(TAG, "Report to ${reportPostCall.request()}")
         reportPostCall.enqueue(object : Callback<ApiMessageActionResult?> {
             override fun onResponse(call: Call<ApiMessageActionResult?>, response: Response<ApiMessageActionResult?>) {
                 if (response.isSuccessful && response.body() != null) {
@@ -404,7 +393,6 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun sendReplyRequest(fid: Int,message: String, captcha: String){
-        Log.d(TAG, "Get message $message Captcha $captcha")
         val replyPost : Post? = replyPostMutableLiveData.value
         if(threadPostResultMutableLiveData.value == null){
             return
@@ -444,9 +432,6 @@ class ThreadViewModel(application: Application) : AndroidViewModel(application) 
             else{
                 formBody["seccodemodid"] = "forum::post"
             }
-
-            Log.d(TAG,"Need captcha and the seccodeHash "+secureInfoResult.secureVariables!!.secHash)
-
 
             when (charsetType) {
                 BaseStatusActivity.CHARSET_GBK -> {

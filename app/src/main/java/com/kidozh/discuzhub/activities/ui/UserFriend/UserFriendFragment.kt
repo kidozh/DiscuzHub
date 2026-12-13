@@ -3,7 +3,6 @@ package com.kidozh.discuzhub.activities.ui.UserFriend
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -85,7 +84,6 @@ class UserFriendFragment : Fragment() {
         bbsInfo = intent.getSerializableExtra(ConstUtils.PASS_BBS_ENTITY_KEY) as Discuz?
         userBriefInfo = intent.getSerializableExtra(ConstUtils.PASS_BBS_USER_KEY) as User?
         viewModel = ViewModelProvider(this).get(UserFriendViewModel::class.java)
-        Log.d(TAG, "Set bbs $bbsInfo user $userBriefInfo")
         viewModel!!.setInfo(bbsInfo!!, userBriefInfo, uid, friendCounts)
     }
 
@@ -121,7 +119,6 @@ class UserFriendFragment : Fragment() {
             viewLifecycleOwner,
             { userFriends: List<UserFriend?>? ->
                 if (userFriends != null) {
-                    Log.d(TAG, "Add new friends " + userFriends.size + " page " + viewModel!!.page)
                     adapter!!.addUserFriendList(userFriends)
                     if (viewModel!!.page == 2) {
                         // means successfully

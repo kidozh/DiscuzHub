@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.text.Html
 import android.text.SpannableString
-import android.util.Log
 import android.util.Pair
 import android.view.LayoutInflater
 import android.view.View
@@ -60,7 +59,6 @@ class ThreadAdapter(var threadType: Map<String, String>?, var discuz: Discuz, va
         if(newThreadList == null){
             return
         }
-        Log.d(TAG,"Update new threads "+newThreadList.size)
         val result = DiffUtil.calculateDiff(ThreadDiffCallback(threadList, newThreadList))
         this.threadList = newThreadList as MutableList<Thread>
         result.dispatchUpdatesTo(this)
@@ -168,7 +166,7 @@ class ThreadAdapter(var threadType: Map<String, String>?, var discuz: Discuz, va
                 holder.mTitle.setText(spannableString, TextView.BufferType.SPANNABLE)
                 holder.mThreadViewNum.text = numberFormatUtils.getShortNumberText(thread.views)
                 holder.mThreadReplyNum.text = numberFormatUtils.getShortNumberText(thread.replies)
-                holder.mPublishDate.text = getLocalePastTimeString(context, thread.publishAt!!)
+                holder.mPublishDate.text = thread.publishAt?.let { getLocalePastTimeString(context, it) } ?: thread.dateline.orEmpty()
                 if (thread.displayOrder != 0) {
                     var textResource = R.string.bbs_forum_pinned
                     textResource = when (thread.displayOrder) {
@@ -318,7 +316,7 @@ class ThreadAdapter(var threadType: Map<String, String>?, var discuz: Discuz, va
                 val spannableString = SpannableString(sp)
                 holderRaw.mTitle.setText(spannableString, TextView.BufferType.SPANNABLE)
                 holderRaw.mThreadReplyNum.text = numberFormatUtils.getShortNumberText(thread.replies)
-                holderRaw.mPublishDate.text = getLocalePastTimeString(context, thread.publishAt!!)
+                holderRaw.mPublishDate.text = thread.publishAt?.let { getLocalePastTimeString(context, it) } ?: thread.dateline.orEmpty()
 
                 //holder.mPublishDate.setText(df.format(threadInfo.publishAt));
                 if (thread.displayOrder != 0) {

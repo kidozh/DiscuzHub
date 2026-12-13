@@ -4,7 +4,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
-import android.util.Log
 import android.view.MenuItem
 import android.view.View
 import com.bumptech.glide.Glide
@@ -31,7 +30,6 @@ class AboutAppActivity : BaseStatusActivity() {
     fun configureManifestData(){
         // get application id
         val buildType = BuildConfig.BUILD_TYPE
-        Log.d(TAG,"Build type "+buildType)
 
         if(buildType.contentEquals("release") || buildType.contentEquals("debug")){
             return

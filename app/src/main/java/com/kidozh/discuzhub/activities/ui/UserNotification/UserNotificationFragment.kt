@@ -2,7 +2,6 @@ package com.kidozh.discuzhub.activities.ui.UserNotification
 
 import android.content.Context
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -78,7 +77,6 @@ class UserNotificationFragment() : Fragment() {
     }
 
     private fun configureIntentData() {
-        Log.d(TAG, "recv user $userBriefInfo")
         viewModel!!.setBBSInfo(bbsInfo!!, userBriefInfo)
     }
 
@@ -127,7 +125,6 @@ class UserNotificationFragment() : Fragment() {
                         )
                     }
                 }
-                Log.d(TAG, "Recv notelist $userNoteListResult")
                 if (userNoteListResult?.noteListVariableResult != null) {
                     val notificationList =
                         userNoteListResult.noteListVariableResult.notificationList
@@ -190,7 +187,6 @@ class UserNotificationFragment() : Fragment() {
 
     // TODO: Rename method, update argument and hook method into UI event
     fun setNotificationNum(notificationNum: noticeNumInfo) {
-        Log.d(TAG, "set message number " + notificationNum.allNoticeInfo)
         if (mListener != null) {
             mListener!!.setNotificationsNum(notificationNum)
         }

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -79,7 +80,7 @@ fun Hub(activity: PortalActivity) {
     val dao = remember { DiscuzDatabase.getInstance(activity).forumInformationDao }
     val sites by dao.allForumInformations.observeAsState()
     val prefs = remember { activity.getSharedPreferences("hub", 0) }
-    var selected by rememberSaveable { mutableIntStateOf(UserPreferenceUtils.getLastSelectedDrawerItemIdentifier(activity)) }
+    var selected by rememberSaveable { mutableIntStateOf(activity.intent.getIntExtra("monitorSite", UserPreferenceUtils.getLastSelectedDrawerItemIdentifier(activity))) }
     val site = sites?.firstOrNull { it.id == selected } ?: sites?.firstOrNull()
     val dark = isSystemInDarkTheme()
     val scheme = when {
@@ -97,10 +98,15 @@ fun Hub(activity: PortalActivity) {
                     val accounts by source.observeAsState()
                     val users = accounts
                     val accountKey = "account.${site.id}"
-                    var chosen by rememberSaveable { mutableIntStateOf(prefs.getInt(accountKey, -1)) }
+                    var generation by remember { mutableIntStateOf(0) }
+                    LifecycleResumeEffect(Unit) {
+                        generation++
+                        onPauseOrDispose {}
+                    }
+                    var chosen by rememberSaveable { mutableIntStateOf(if (site.id == activity.intent.getIntExtra("monitorSite", -1)) activity.intent.getIntExtra("monitorUser", 0) else prefs.getInt(accountKey, -1)) }
                     if (users == null) Loading() else {
                         val current = if (chosen == -1) users.firstOrNull() else users.find { it.id == chosen }
-                        val session = remember(site, current) { Session(activity, site, current) }
+                        val session = remember(site, current, generation) { Session(activity, site, current) }
                         key(current?.id) {
                             Dashboard(session, sites.orEmpty(), users, {
                                 selected = it.id
@@ -149,7 +155,18 @@ private fun Dashboard(session: Session, sites: List<Discuz>, users: List<User>,
                       select: (Discuz) -> Unit, switch: (User?) -> Unit) {
     val labels = listOf(words("论坛", "Forums"), words("消息", "Inbox"), words("收藏", "Library"), words("我的", "Me"))
     val icons = listOf(Icons.Default.Home, Icons.Default.Email, Icons.Default.Star, Icons.Default.Person)
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val launch = session.activity.intent
+    val fromAlert = launch.getIntExtra("monitorSite", -1) == session.site.id &&
+        launch.getIntExtra("monitorUser", -1) == (session.user?.id ?: 0)
+    var tab by rememberSaveable { mutableIntStateOf(if (fromAlert && session.user != null) 1 else 0) }
+    val openLatest = rememberSaveable { fromAlert && session.user == null }
+    LaunchedEffect(Unit) {
+        if (fromAlert) {
+            val tid = launch.getIntExtra("monitorThread", 0)
+            launch.removeExtra("monitorSite")
+            if (tid > 0) session.open(Entry(session.site.site_name, "", tid = tid))
+        }
+    }
     var menu by remember { mutableIntStateOf(0) }
     var revision by remember { mutableIntStateOf(0) }
     BackHandler(tab != 0) { tab = 0 }
@@ -203,7 +220,7 @@ private fun Dashboard(session: Session, sites: List<Discuz>, users: List<User>,
                         else -> listOf(Section.Stars, Section.StarBoards, Section.Mine)
                     }
                     if (tab == 2) LocalLibrary(session)
-                    var section by rememberSaveable { mutableStateOf(sections.first()) }
+                    var section by rememberSaveable { mutableStateOf(if (tab == 0 && openLatest) Section.New else sections.first()) }
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         sections.forEach {
@@ -233,12 +250,12 @@ private fun Feed(session: Session, section: Section, revision: Int) {
     var loading by remember { mutableStateOf(true) }
     var failure by remember { mutableStateOf<Exception?>(null) }
     val state = rememberLazyListState()
-    LaunchedEffect(page, revision, retry) {
+    LaunchedEffect(page, revision, retry, session) {
         failure = null
         loading = true
         try {
             entries = withContext(Dispatchers.IO) { session.api.feed(section, page) }
-            state.scrollToItem(0)
+            state.requestScrollToItem(0)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

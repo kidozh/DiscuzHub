@@ -23,7 +23,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import android.preference.PreferenceManager;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -77,7 +76,6 @@ public class ViewHistoryActivity extends BaseStatusActivity implements RecyclerV
         user = (User) intent.getSerializableExtra(ConstUtils.PASS_BBS_USER_KEY);
         if(discuz !=null){
             URLUtils.setBBS(discuz);
-            Log.d(TAG,"Recv bbs info "+discuz);
             viewModel.setBBSInfo(discuz);
         }
 

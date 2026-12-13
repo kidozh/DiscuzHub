@@ -4,7 +4,6 @@ import android.app.Dialog;
 import android.content.Context;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Toast;
@@ -64,7 +63,6 @@ public class ReportPostDialogFragment extends DialogFragment {
 
     private void bindRadioGroupListener(){
         binding.reportReasonGroup.setOnCheckedChangeListener(((group, checkedId) -> {
-            Log.d(TAG,"Checked option "+checkedId);
             if(checkedId == R.id.report_option_others){
                 binding.reportInputReason.setVisibility(View.VISIBLE);
                 binding.reportSubmitBtn.setVisibility(View.VISIBLE);

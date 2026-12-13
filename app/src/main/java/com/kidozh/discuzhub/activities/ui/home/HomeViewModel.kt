@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.activities.ui.home
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -54,7 +53,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val service = retrofit.create(DiscuzApiService::class.java)
         val bbsIndexResultCall = service.indexResult()
         isLoading.postValue(true)
-        Log.d(TAG,"Send raw request to ${service.indexResultRaw().request()}")
 
         bbsIndexResultCall.enqueue(object : Callback<DiscuzIndexResult> {
             override fun onResponse(
@@ -63,7 +61,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             ) {
                 if (response.isSuccessful && response.body() != null) {
                     val indexResult = response.body()!!
-                    Log.d(TAG,"GET index response message ${response.message()} user ${userBriefInfo}")
                     bbsIndexResultMutableLiveData.postValue(indexResult)
 
                     val serverReturnedUser = indexResult.forumVariables.userBriefInfo
@@ -71,7 +68,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     errorMessageMutableLiveData.postValue(null)
                     // prepare to render index page
                     val categoryList :List<DiscuzIndexResult.ForumCategory> = indexResult.forumVariables.forumCategoryList
-                    Log.d(TAG,"GET category list size ${indexResult.forumVariables.forumCategoryList.size}")
                     forumCategories!!.postValue(categoryList)
                 } else {
                     errorMessageMutableLiveData.postValue(

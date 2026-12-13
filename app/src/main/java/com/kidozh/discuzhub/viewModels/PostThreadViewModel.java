@@ -1,8 +1,6 @@
 package com.kidozh.discuzhub.viewModels;
 
 import android.app.Application;
-import android.util.Log;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -23,7 +21,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-import es.dmoral.toasty.Toasty;
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.OkHttpClient;
@@ -79,7 +76,6 @@ public class PostThreadViewModel extends AndroidViewModel {
         Request request = new Request.Builder()
                 .url(URLUtils.getCheckPostUrl(fid))
                 .build();
-        Log.d(TAG,"Post parameters send request "+ URLUtils.getCheckPostUrl(String.valueOf(fid)));
         client.newCall(request).enqueue(new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
@@ -90,11 +86,10 @@ public class PostThreadViewModel extends AndroidViewModel {
             public void onResponse(Call call, Response response) throws IOException {
                 if(response.isSuccessful() && response.body()!=null){
                     String s = response.body().string();
-                    Log.d(TAG,"Recv post parameters "+s);
                     PostParameterResult postParameterResult = bbsParseUtils.parseThreadPostParameter(s);
                     if(postParameterResult == null){
                         error.postValue(true);
-                        Toasty.error(getApplication(),getApplication().getString(R.string.bbs_post_thread_cannot_upload_picture), Toast.LENGTH_SHORT).show();
+                        uploadAttachmentErrorStringLiveData.postValue(getApplication().getString(R.string.bbs_post_thread_cannot_upload_picture));
                     }
                     else {
                         allowPermissionMutableLiveData.postValue(postParameterResult.permissionVariables.allowPerm);
@@ -102,7 +97,7 @@ public class PostThreadViewModel extends AndroidViewModel {
                     threadPostParameterResultMutableLiveData.postValue(postParameterResult);
                 }
                 else {
-                    error.postValue(false);
+                    error.postValue(true);
                 }
             }
         });
@@ -123,7 +118,6 @@ public class PostThreadViewModel extends AndroidViewModel {
         Request request = new Request.Builder()
                 .url(url)
                 .build();
-        Log.d(TAG,"Send secure code to "+url);
         client.newCall(request).enqueue(new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
@@ -134,7 +128,6 @@ public class PostThreadViewModel extends AndroidViewModel {
             public void onResponse(Call call, Response response) throws IOException {
                 if(response.isSuccessful() && response.body()!=null){
                     String s= response.body().string();
-                    Log.d(TAG,"Recv secure code "+s);
                     secureInfoResultMutableLiveData.postValue(bbsParseUtils.parseSecureInfoResult(s));
                 }
                 else {

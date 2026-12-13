@@ -9,7 +9,6 @@ import android.graphics.drawable.BitmapDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -96,26 +95,8 @@ public class SearchPostsActivity extends BaseStatusActivity {
         webSettings.setJavaScriptCanOpenWindowsAutomatically(true);
         webSettings.setLoadsImagesAutomatically(true);
         cookieClient = new CookieWebViewClient();
-        cookieClient.cookieManager.setAcceptThirdPartyCookies(binding.searchPostWebview,true);
-        // set cookie
-        HttpUrl currentHttpUrl = HttpUrl.parse(searchPostURL);
-        if(currentHttpUrl!=null){
-            List<Cookie> cookies = client.cookieJar().loadForRequest(currentHttpUrl);
-            for(int i=0;i<cookies.size();i++){
-                Cookie cookie = cookies.get(i);
-                String value = cookie.name() + "=" + cookie.value();
-                cookieClient.cookieManager.setCookie(cookie.domain(),value);
-
-                Log.d(TAG,"Cookie "+cookie.domain()+" val "+value);
-            }
-        }
-
-
         binding.searchPostWebview.setWebViewClient(cookieClient);
-
-        binding.searchPostWebview.loadUrl(searchPostURL);
-
-
+        com.kidozh.discuzhub.utilities.ForumWebSession.open(binding.searchPostWebview, client, searchPostURL);
 
     }
 
@@ -186,7 +167,6 @@ public class SearchPostsActivity extends BaseStatusActivity {
                 .replace("&gt;",">")
                 .replace("&nbsp;"," ");
         final String finalURL = url;
-        Log.d(TAG, "Parse and open URL " + url);
 
         Uri uri = Uri.parse(url);
         Uri baseUri = Uri.parse(discuz.base_url);
@@ -240,7 +220,6 @@ public class SearchPostsActivity extends BaseStatusActivity {
                             intent.putExtra(ConstUtils.PASS_FORUM_THREAD_KEY,clickedForum);
                             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY,discuz);
                             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY,userBriefInfo);
-                            Log.d(TAG,"put base url "+discuz.base_url);
                             VibrateUtils.vibrateForClick(context);
                             context.startActivity(intent);
                             return true;
@@ -300,7 +279,6 @@ public class SearchPostsActivity extends BaseStatusActivity {
                     // match template such as s{user}-{name}
                     String rewriteRule = UserPreferenceUtils.getRewriteRule(context,discuz,UserPreferenceUtils.REWRITE_HOME_SPACE);
                     //UserPreferenceUtils.saveRewriteRule(context,discuz,UserPreferenceUtils.REWRITE_HOME_SPACE,rewriteRule);
-                    Log.d(TAG,"Get home space rewrite url "+rewriteRule+" path "+clickedURLPath);
 
                     // match template such as f{fid}-{page}
                     // crate reverse copy
@@ -312,7 +290,6 @@ public class SearchPostsActivity extends BaseStatusActivity {
 
                         String userString = matcher.group("user");
                         String uidString = matcher.group("value");
-                        Log.d(TAG,"Get uid "+uidString);
                         // handle it
                         if(uidString !=null){
                             int uid = 0;
@@ -362,7 +339,6 @@ public class SearchPostsActivity extends BaseStatusActivity {
 
                     }
 
-                    Log.d(TAG, "Find the current " + redirectPid + " tid " + redirectTid);
                     Thread putThread = new Thread();
                     putThread.tid = redirectTid;
                     Intent intent = new Intent(context, ThreadActivity.class);
@@ -421,7 +397,6 @@ public class SearchPostsActivity extends BaseStatusActivity {
                     intent.putExtra(ConstUtils.PASS_FORUM_THREAD_KEY, clickedForum);
                     intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz);
                     intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo);
-                    Log.d(TAG, "put base url " + discuz.base_url);
                     VibrateUtils.vibrateForClick(context);
                     context.startActivity(intent);
                     return true;

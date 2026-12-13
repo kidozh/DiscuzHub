@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -73,7 +72,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
             // judge whether from QQ
             if (Intent.ACTION_VIEW == intent.action && intent.data != null) {
                 val url = intent.data.toString()
-                Log.d(TAG, "Get QQ Login URL $url")
                 configureQQLoginWebview(url)
             }
         }
@@ -93,12 +91,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
 
     fun configureWebView() {
         cookieWebViewClientInstance = CookieWebViewClient()
-        Log.d(
-            TAG, "login web url " + URLUtils.getLoginWebURL(
-                discuz!!
-            )
-        )
-        binding!!.loginByWebWebview.loadUrl(URLUtils.getLoginWebURL(discuz!!))
         binding!!.loginByWebWebview.clearCache(true)
         val webSettings = binding!!.loginByWebWebview.settings
 
@@ -117,11 +109,11 @@ class WebViewLoginActivity : BaseStatusActivity() {
         webSettings.javaScriptCanOpenWindowsAutomatically = true //支持通过JS打开新窗口
         webSettings.loadsImagesAutomatically = true //支持自动加载图片
         binding!!.loginByWebWebview.webViewClient = cookieWebViewClientInstance!!
+        com.kidozh.discuzhub.utilities.ForumWebSession.open(binding!!.loginByWebWebview, null, URLUtils.getLoginWebURL(discuz!!))
     }
 
     fun configureQQLoginWebview(url: String) {
         cookieWebViewClientInstance = CookieWebViewClient()
-        Log.d(TAG, "login qq url $url")
         binding!!.loginByWebWebview.loadUrl(url)
 
 
@@ -152,7 +144,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
         setIntent(intent)
         if (Intent.ACTION_VIEW == intent.action && intent.data != null) {
             val url = intent.data.toString()
-            Log.d(TAG, "Get QQ Login URL $url")
             binding!!.loginByWebWebview.loadUrl(url)
         }
     }
@@ -175,7 +166,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
         override fun shouldOverrideUrlLoading(webview: WebView, url: String): Boolean {
             return if (url.startsWith("wtloginmqq://ptlogin/qlogin")) {
                 // to new
-                Log.d(TAG, "GET redirect URL $url")
                 // trigger the dialog
                 triggerQQLoginNoticeDialog(url)
                 true
@@ -192,8 +182,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
 
         override fun onPageFinished(view: WebView, url: String) {
             //cookieManager = CookieManager.getInstance();
-            val CookieStr = cookieString.getCookie(url)
-            Log.i(TAG, "URL $url Cookies = $CookieStr")
             super.onPageFinished(view, url)
             binding!!.loginByWebProgressBar.visibility = View.GONE
         }
@@ -207,18 +195,17 @@ class WebViewLoginActivity : BaseStatusActivity() {
     fun authUserIntergrity() {
         // get cookie from webview first
         val userBriefInfo = User("", "", 0, "", "", 50, 0)
-        Log.d(TAG, "Send user id " + userBriefInfo.id)
         NetworkUtils.clearUserCookieInfo(applicationContext, userBriefInfo)
         val client = NetworkUtils.getPreferredClientWithCookieJar(applicationContext)
         // networkUtils.clearUserCookieInfo(getApplicationContext(),userBriefInfo);
-        val currentUrl = binding!!.loginByWebWebview.url ?: return
-        val cookieString = cookieWebViewClientInstance!!.cookieString.getCookie(currentUrl)
+        val currentUrl = discuz?.base_url ?: binding!!.loginByWebWebview.url ?: return
+        val cookieString = cookieWebViewClientInstance!!.cookieString.getCookie(currentUrl) ?: return
         val cookieStringArray = cookieString.split(";").toTypedArray()
         val cookieList: MutableList<Cookie> = ArrayList()
         val httpUrl = currentUrl.toHttpUrlOrNull() ?: return
         for (eachCookieString in cookieStringArray) {
-            Log.d(TAG, "http url " + httpUrl.toString() + " cookie " + eachCookieString)
-            val cookie = Cookie.parse(httpUrl, eachCookieString)
+
+            val cookie = Cookie.parse(httpUrl, eachCookieString.trim() + "; Path=/" + if (httpUrl.isHttps) "; Secure" else "")
             if (cookie != null) {
                 cookieList.add(cookie)
             }
@@ -251,7 +238,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
                     val result = response.body()
                     result!!.variables.userBriefInfo
                     val parsedUserInfo = result.variables.userBriefInfo
-                    Log.d(TAG, "Parse user info " + parsedUserInfo.uid + " " + parsedUserInfo.id)
                     // save it to database
                     if (discuz != null) {
                         parsedUserInfo.belongedBBSID = discuz!!.id
@@ -259,10 +245,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
 
                     //client.cookieJar().saveFromResponse(httpUrl,cookieList);
                     val cookie = response.headers()["Set-Cookie"]
-                    Log.d(
-                        TAG,
-                        "SAVE Cookie to " + httpUrl.toString() + " cookie list " + cookieList.size + " SET COOKIE" + cookie
-                    )
                     if (discuz != null) {
                         saveUserToDatabase(parsedUserInfo,client,httpUrl,"")
                         //saveUserToDatabaseAsyncTask(parsedUserInfo, client, httpUrl).execute()
@@ -271,7 +253,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
                         if (baseURL.endsWith("/")) {
                             baseURL = baseURL.substring(0, baseURL.length - 1)
                         }
-                        Log.d(TAG, "Parsed QQ base url $baseURL")
                         saveUserToDatabase(parsedUserInfo,client,httpUrl,baseURL)
 //                        saveUserToDatabaseAsyncTask(
 //                            parsedUserInfo,
@@ -393,7 +374,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
                     Toast.LENGTH_SHORT
                 ).show()
             } else {
-                Log.d(TAG, "No bbs found")
                 Toasty.error(
                     this,
                     String.format(
@@ -405,13 +385,11 @@ class WebViewLoginActivity : BaseStatusActivity() {
                 ).show()
             }
             for (insertedId in insertUserIdList) {
-                Log.d(TAG, "save user to database id: " + userBriefInfo.id + "  " + insertedId)
                 userBriefInfo.id = insertedId.toInt()
                 val savedClient = NetworkUtils.getPreferredClientWithCookieJarByUser(
                     applicationContext, userBriefInfo
                 )
                 val cookies = client.cookieJar.loadForRequest(httpUrl)
-                Log.d(TAG, "Http url " + httpUrl.toString() + " cookie list size " + cookies.size)
                 savedClient.cookieJar.saveFromResponse(httpUrl, cookies)
                 // manually set the cookie to shared preference
                 val sharedPrefsCookiePersistor = SharedPrefsCookiePersistor(
@@ -420,11 +398,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
                     )
                 )
                 sharedPrefsCookiePersistor.saveAll(savedClient.cookieJar.loadForRequest(httpUrl))
-                Log.d(
-                    TAG,
-                    "Http url " + httpUrl.toString() + " saved cookie list size " + savedClient.cookieJar
-                        .loadForRequest(httpUrl).size
-                )
             }
 
             runOnUiThread{

@@ -3,7 +3,6 @@ package com.kidozh.discuzhub.activities;
 import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -90,7 +89,6 @@ public class ManageBBSActivity extends BaseStatusActivity
         viewModel.getPagedListLiveData().observe(this, new Observer<PagedList<Discuz>>() {
             @Override
             public void onChanged(PagedList<Discuz> Discuzs) {
-                Log.d(TAG,"Recv list length "+ Discuzs.size()+" adapter "+adapter.getItemCount());
                 if(Discuzs.size() == 0){
                     binding.emptyUserView.setVisibility(View.VISIBLE);
                 }
@@ -122,7 +120,6 @@ public class ManageBBSActivity extends BaseStatusActivity
         if(Discuzs !=null){
             Discuzs = new ArrayList<>(Discuzs);
             // swap the data directly
-            Log.d(TAG,"list "+ Discuzs +" from "+fromPosition+" to "+toPosition);
             Collections.swap(Discuzs,fromPosition, toPosition);
             for(int i = 0; i< Discuzs.size(); i++){
                 Discuzs.get(i).position = i;
@@ -192,7 +189,6 @@ public class ManageBBSActivity extends BaseStatusActivity
     }
 
     public void showUndoSnackbar(final Discuz bbsInfo, final int position) {
-        Log.d(TAG,"SHOW REMOVED POS "+position);
         new removeBBSTask(bbsInfo).execute();
         Snackbar snackbar = Snackbar.make(binding.manageBbsCoordinatorLayout, getString(R.string.delete_bbs_template,bbsInfo.site_name),
                 Snackbar.LENGTH_LONG);

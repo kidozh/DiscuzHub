@@ -5,7 +5,6 @@ import android.app.Dialog
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -33,7 +32,6 @@ class AdminPostDialogFragment(val discuz: Discuz, val user: User, val fid: Int, 
         binding = DialogAdminPostBinding.inflate(layoutInflater)
         dialog.setContentView(binding.root)
         dialog.setTitle(getString(R.string.admin_post, post.author))
-        Log.d(TAG,"Create dialog")
         return dialog
     }
 

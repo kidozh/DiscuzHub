@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.activities.ui.FavoriteForum
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -81,7 +80,6 @@ class FavoriteForumViewModel(application: Application) : AndroidViewModel(applic
         val retrofit = NetworkUtils.getRetrofitInstance(bbsInfo!!.base_url, client!!)
         val apiService = retrofit.create(DiscuzApiService::class.java)
         val favoriteCall: Call<FavoriteForumResult> = apiService.getFavoriteForumResult(page)
-        Log.d(TAG, "Get favorite result ${favoriteCall.request()}")
         favoriteCall.enqueue(object : Callback<FavoriteForumResult?> {
             override fun onResponse(
                 call: Call<FavoriteForumResult?>,
@@ -100,10 +98,6 @@ class FavoriteForumViewModel(application: Application) : AndroidViewModel(applic
                         )
                     } else if (result.favoriteForumVariable != null) {
                         totalCount.postValue(result.favoriteForumVariable.count)
-                        Log.d(
-                            TAG,
-                            "Get cnt " + result.favoriteForumVariable.count + " " + result.favoriteForumVariable.FavoriteForumList
-                        )
                         newFavoriteForum.postValue(result.favoriteForumVariable.FavoriteForumList)
                         val curFavoriteForumList: MutableList<FavoriteForum> =
                             if (favoriteForumInServer.value == null) ArrayList() else favoriteForumInServer.value as MutableList<FavoriteForum>
@@ -116,7 +110,6 @@ class FavoriteForumViewModel(application: Application) : AndroidViewModel(applic
                         }
                     }
                 } else {
-                    Log.d(TAG, "Get favorite response failed" + response.body())
                     networkState.postValue(ConstUtils.NETWORK_STATUS_FAILED)
                     errorMessageMutableLiveData.postValue(
                         ErrorMessage(

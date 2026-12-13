@@ -2,7 +2,6 @@ package com.kidozh.discuzhub.adapter;
 
 import android.content.Context;
 import android.content.Intent;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -81,7 +80,6 @@ public class FriendAdapter extends RecyclerView.Adapter<FriendAdapter.ViewHolder
     public void addUserFriendList(@NonNull List<UserFriendResult.UserFriend> userFriendList){
         int oldSize = this.userFriendList.size();
         this.userFriendList.addAll(userFriendList);
-        Log.d(TAG,"Old size "+oldSize+" insert count "+userFriendList.size());
         notifyItemRangeInserted(oldSize,userFriendList.size());
     }
 
@@ -117,7 +115,6 @@ public class FriendAdapter extends RecyclerView.Adapter<FriendAdapter.ViewHolder
         holder.cardView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Log.d(TAG,"click friend cardview");
                 Intent intent = new Intent(context, UserProfileActivity.class);
                 intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY,discuz);
                 intent.putExtra(ConstUtils.PASS_BBS_USER_KEY,curUser);

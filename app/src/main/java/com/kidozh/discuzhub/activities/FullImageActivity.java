@@ -8,7 +8,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
-import android.util.Log;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.Toast;
@@ -63,7 +62,6 @@ public class FullImageActivity extends BaseStatusActivity {
                     if(savedUri!=null){
                         Toasty.success(getApplicationContext(),String.format(getString(R.string.save_file_successfully_template),fileName), Toast.LENGTH_SHORT).show();
                         Intent intent = new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE);
-                        Log.d(TAG,"get saved file uri "+url +" " +savedUri);
                         Uri uri = Uri.fromFile(new File(savedUri));
                         intent.setData(uri);
                         sendBroadcast(intent);

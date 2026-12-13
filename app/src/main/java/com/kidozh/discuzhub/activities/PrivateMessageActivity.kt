@@ -2,7 +2,6 @@ package com.kidozh.discuzhub.activities
 
 import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.util.Log
 import android.view.MenuItem
 import android.view.View
 import android.view.View.OnFocusChangeListener
@@ -195,7 +194,6 @@ class PrivateMessageActivity : BaseStatusActivity(), SmileyFragment.OnSmileyPres
         val decodeStr = str.replace("/", "")
                 .replace("\\", "")
         handler!!.insertSmiley(decodeStr, a)
-        Log.d(TAG, "Press string $decodeStr")
     }
 
     // parse client

@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.utilities
 
 import android.content.Context
-import android.util.Log
 import androidx.preference.PreferenceManager
 import com.kidozh.discuzhub.R
 import com.kidozh.discuzhub.entities.Discuz
@@ -31,7 +30,6 @@ object UserPreferenceUtils {
     fun getRewriteRule(context: Context, bbsInfo: Discuz, rewriteKey: String): String? {
         val preferenceName = getRewriteRulePreferenceName(context, bbsInfo, rewriteKey)
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        Log.d(TAG, "Get rewrite " + rewriteKey + " -> " + prefs.getString(preferenceName, null))
         return prefs.getString(preferenceName, null)
     }
 

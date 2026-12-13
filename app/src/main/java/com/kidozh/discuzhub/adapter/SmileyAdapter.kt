@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.adapter
 
 import android.content.Context
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -43,13 +42,11 @@ class SmileyAdapter(private val context: Context, private val discuz: Discuz, pr
             Thread{
                 val database = SmileyDatabase.getInstance(context)
                 val dao = database.getDao()
-                Log.d(TAG,"GET simley id "+smiley.id+" CODE "+ smiley.code)
                 val savedSmiley = dao.simleybyCode(smiley.code)
                 if(savedSmiley == null){
                     smiley.updateAt = Date()
                     smiley.discuzId = discuz.id
                     val insertedId = dao.insert(smiley)
-                    Log.d(TAG, "GET inserted id $insertedId")
                 }
                 else{
                     savedSmiley.updateAt = Date()

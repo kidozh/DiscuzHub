@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.activities
 
 import android.os.Bundle
-import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -120,7 +119,6 @@ class ThreadDraftActivity : BaseStatusActivity(), onRecyclerviewSwiped {
     }
 
     override fun onSwiped(position: Int, direction: Int) {
-        Log.d(TAG, "On swiped $position$direction")
         val threadDraftList = threadDraftAdapter!!.threadDraftList
         val deleteThreadDraft = threadDraftList[position]
         deleteThreadDraft(deleteThreadDraft)

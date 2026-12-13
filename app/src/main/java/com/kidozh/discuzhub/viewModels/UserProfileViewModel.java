@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.viewModels;
 
 import android.app.Application;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -61,7 +60,6 @@ public class UserProfileViewModel extends AndroidViewModel {
         Request request = new Request.Builder()
                 .url(URLUtils.getUserProfileUrl(uid))
                 .build();
-        Log.d(TAG,"Send user profile "+request.url().toString());
         client.newCall(request).enqueue(new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
@@ -75,7 +73,6 @@ public class UserProfileViewModel extends AndroidViewModel {
 
                     isError.postValue(false);
                     String s = response.body().string();
-                    Log.d(TAG,"Recv profile "+s);
                     UserProfileResult userProfileResult = bbsParseUtils.parseUserProfileResult(s);
                     userProfileResultMutableLiveData.postValue(userProfileResult);
 

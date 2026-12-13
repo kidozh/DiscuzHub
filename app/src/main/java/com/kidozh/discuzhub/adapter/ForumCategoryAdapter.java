@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.adapter;
 
 import android.content.Context;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -52,7 +51,6 @@ public class ForumCategoryAdapter extends RecyclerView.Adapter<ForumCategoryAdap
 
         //notifyDataSetChanged();
         notifyItemRangeInserted(0,forumCategoryList.size());
-        Log.d(TAG,"insert number "+getItemCount()+" "+this.forumCategoryList);
     }
 
 

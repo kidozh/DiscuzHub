@@ -2,7 +2,6 @@ package com.kidozh.discuzhub.adapter;
 
 import android.content.Context;
 import android.content.Intent;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -84,7 +83,6 @@ public class HotForumAdapter extends RecyclerView.Adapter<HotForumAdapter.HotFor
                 intent.putExtra(ConstUtils.PASS_FORUM_THREAD_KEY, forum);
                 intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY,bbsInfo);
                 intent.putExtra(ConstUtils.PASS_BBS_USER_KEY,userBriefInfo);
-                Log.d(TAG,"put base url "+bbsInfo.base_url);
                 VibrateUtils.vibrateForClick(context);
                 context.startActivity(intent);
             }

@@ -8,7 +8,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -105,14 +104,11 @@ public class bbsNotificationMessagePortalFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         //super.onViewCreated(view, savedInstanceState);
-        Log.d(TAG,"Pre-load message fragment "+filter);
         preLoadMessagesFragment();
         if(filter.equals("FILTER_PRIVATE_MESSAGE")){
-            Log.d(TAG,"RENDER PRIVATE: "+filter);
             fragmentTransaction.replace(R.id.fragment_notification_message_fragment, bbsPrivateMessageFragment.newInstance(bbsInfo,userBriefInfo));
         }
         else {
-            Log.d(TAG,"RENDER PUBLIC: "+filter);
             fragmentTransaction.replace(R.id.fragment_notification_message_fragment, bbsPublicMessageFragment.newInstance(bbsInfo, userBriefInfo));
         }
         fragmentTransaction.commit();

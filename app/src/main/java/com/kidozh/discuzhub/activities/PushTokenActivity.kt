@@ -2,7 +2,6 @@ package com.kidozh.discuzhub.activities
 
 import android.os.Bundle
 import android.os.PersistableBundle
-import android.util.Log
 import android.view.MenuItem
 import android.view.View
 import androidx.lifecycle.ViewModelProvider
@@ -85,7 +84,6 @@ class PushTokenActivity : BaseStatusActivity() {
                 binding.successText.text = getString(R.string.dhpush_max_token_description, it.maxToken.toString())
                 // refresh it
                 adapter.tokenList = it.list
-                Log.d(TAG,"Obtain all token ${it.list}")
                 // send it to the server
                 for (obj in it.list){
                     if(obj.token == model.token.value){
@@ -102,7 +100,6 @@ class PushTokenActivity : BaseStatusActivity() {
                     val appId = BuildConfig.APPLICATION_ID
                     model.pushChannel.value?.let { channel ->
                         model.sendTokenToServer(model.token.value!!, getDeviceName(),appId, channel)
-                        Log.d(TAG,"Send token to server ${it.formhash} ${getDeviceName()} ${channel}")
                     }
 
                 }
@@ -152,7 +149,6 @@ class PushTokenActivity : BaseStatusActivity() {
             }
             // Get new FCM registration token
             val token = it.result
-            Log.d(TAG,"Get token from server ${token}")
             model.token.value = token
         }
     }
@@ -184,12 +180,10 @@ class PushTokenActivity : BaseStatusActivity() {
     private fun onCheckGooglePlayServices() {
         // 验证是否已在此设备上安装并启用Google Play服务，以及此设备上安装的旧版本是否为此客户端所需的版本
         val code: Int = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(this)
-        Log.d(TAG,"Check with Google service ${android.os.Build.PRODUCT} ${android.os.Build.BRAND} ${android.os.Build.DEVICE} ${android.os.Build.MODEL}")
         if (code == ConnectionResult.SUCCESS) {
             // 支持Google服务
             model.pushChannel.postValue("FCM")
         } else {
-            Log.d(TAG,"No Google service found in your device")
             model.errorMessage.postValue(ErrorMessage("no_google_service",getString(R.string.device_not_support_push_service,getDeviceName())))
             /**
              * 依靠 Play 服务 SDK 运行的应用在访问 Google Play 服务功能之前，应始终检查设备是否拥有兼容的 Google Play 服务 APK。

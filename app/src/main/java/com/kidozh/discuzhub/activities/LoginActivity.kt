@@ -5,7 +5,6 @@ import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.util.Log
 import android.view.MenuItem
 import android.view.View
 import android.widget.AdapterView
@@ -127,7 +126,7 @@ class LoginActivity : BaseStatusActivity() {
     }
 
     private fun needCaptcha(): Boolean {
-        return !(viewModel == null || viewModel!!.secureInfoResultMutableLiveData.value == null || viewModel!!.secureInfoResultMutableLiveData.value!!.secureVariables == null)
+        return !(viewModel == null || viewModel!!.secureInfoResultMutableLiveData.value == null || viewModel!!.secureInfoResultMutableLiveData.value!!.captchaUrl(discuz!!.base_url) == null)
     }
 
     fun bindViewModel() {
@@ -148,7 +147,7 @@ class LoginActivity : BaseStatusActivity() {
             this
         ) { secureInfoResult: SecureInfoResult? ->
             if (secureInfoResult != null) {
-                if (secureInfoResult.secureVariables == null) {
+                if (secureInfoResult.captchaUrl(discuz!!.base_url) == null) {
                     binding.loginBbsCaptchaInputLayout.visibility = View.GONE
                     binding.loginBbsCaptchaImageView.visibility = View.GONE
                 } else {
@@ -161,7 +160,7 @@ class LoginActivity : BaseStatusActivity() {
                             R.drawable.ic_captcha_placeholder_24px
                         )
                     )
-                    val captchaURL = secureInfoResult.secureVariables!!.secCodeURL
+                    val captchaURL = secureInfoResult.captchaUrl(discuz!!.base_url)!!
                     val captchaImageURL =
                         URLUtils.getSecCodeImageURL(secureInfoResult.secureVariables!!.secHash)
                     val captchaRequest = Request.Builder()
@@ -313,24 +312,20 @@ class LoginActivity : BaseStatusActivity() {
         Thread{
             // may clear all the users first
             val firstMightExistUser = UserDatabase.getInstance(this).getforumUserBriefInfoDao().getFirstUserByDiscuzIdAndUid(discuz!!.id,userBriefInfo.uid)
-            Log.d(TAG,"GET all users(${userBriefInfo.uid}) from database $firstMightExistUser")
             if (firstMightExistUser != null){
                 // if not null then replace the first one
                 userBriefInfo.id = firstMightExistUser.id
-                // then delete all the existing users
-                UserDatabase.getInstance(this).getforumUserBriefInfoDao().deleteAllUserByDiscuzIdAndUid(discuz!!.id,userBriefInfo.uid)
+
             }
             // then insert this to database
             insertedId = UserDatabase.getInstance(applicationContext).getforumUserBriefInfoDao().insert(userBriefInfo)
             userBriefInfo.id = insertedId.toInt()
+            NetworkUtils.clearUserCookieInfo(applicationContext, userBriefInfo)
             val savedClient = NetworkUtils.getPreferredClientWithCookieJarByUser(
                 applicationContext, userBriefInfo
             )
             val cookies = client.cookieJar.loadForRequest(httpUrl)
-            for (i in cookies){
-                Log.d(TAG,"Get user ${userBriefInfo.id} cookie: $i")
-            }
-            Log.d(TAG, "Http url " + httpUrl.toString() + " cookie list size " + cookies.size)
+
             savedClient.cookieJar.saveFromResponse(httpUrl, cookies)
             // manually set the cookie to shared preference
             val sharedPrefsCookiePersistor = SharedPrefsCookiePersistor(
@@ -342,11 +337,6 @@ class LoginActivity : BaseStatusActivity() {
             )
 
             sharedPrefsCookiePersistor.saveAll(savedClient.cookieJar.loadForRequest(httpUrl))
-            Log.d(
-                TAG,
-                "Http url $httpUrl saved cookie list size " + savedClient.cookieJar
-                    .loadForRequest(httpUrl).size
-            )
             runOnUiThread {
                 finishAfterTransition()
             }
@@ -377,7 +367,6 @@ class LoginActivity : BaseStatusActivity() {
         if (discuz == null) {
             finishAfterTransition()
         } else {
-            Log.d(TAG, "get bbs name " + discuz!!.site_name)
             URLUtils.setBBS(discuz)
             //bbsURLUtils.setBaseUrl(discuz.base_url);
         }

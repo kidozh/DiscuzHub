@@ -95,7 +95,6 @@ public class forumSwipeToDeleteUserCallback extends ItemTouchHelper.SimpleCallba
 
     private void onRecyclerViewSwiped(int position){
         if(listener!=null){
-            Log.d(TAG,"Recyclerview swiped "+position);
             listener.onRecyclerViewSwiped(position);
         }
     }

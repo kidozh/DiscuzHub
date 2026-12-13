@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.Resources;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.view.View;
 
 import androidx.viewpager.widget.ViewPager;
@@ -45,7 +44,6 @@ public class WrapContentHeightViewPager extends ViewPager {
             }
             height += h;
 
-            Log.d(TAG,"id "+child.getId()+ " " +" height "+h+" index "+i+"/"+getChildCount());
             //if(h > height) height = h;
         }
 

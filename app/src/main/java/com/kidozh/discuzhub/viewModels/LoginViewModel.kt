@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.viewModels
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import com.kidozh.discuzhub.R
@@ -89,10 +88,8 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val loginCall = service.loginCall(options)
-        Log.d(TAG,"login call ${loginCall.request()}")
         loginCall.enqueue(object :Callback<LoginResult>{
             override fun onResponse(call: Call<LoginResult>, response: Response<LoginResult>) {
-                Log.d(TAG,"GET JSON "+response.body().toString())
                 if (response.isSuccessful) {
                     val result = response.body()
                     loginResultMutableLiveData.postValue(result)

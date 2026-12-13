@@ -234,7 +234,7 @@ class Post : Serializable {
             }
 
             override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
-                return oldList[oldItemPosition] == newList[newItemPosition]
+                return oldList[oldItemPosition].pid == newList[newItemPosition].pid
 
             }
 

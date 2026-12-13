@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.utilities
 
 import android.content.Context
-import android.util.Log
 import com.kidozh.discuzhub.R
 import java.text.DateFormat
 import java.util.*
@@ -58,7 +57,6 @@ class TimeDisplayUtils(private val mContext: Context) {
                 // future
                 // reverse it
                 timeMillsecondsInterval = -timeMillsecondsInterval
-                Log.d(TAG, "Future time $timeMillsecondsInterval")
                 if (timeMillsecondsInterval < 1000 * 60) {
                     mContext.getString(R.string.date_right_away)
                 } else if (timeMillsecondsInterval < 1000 * 60 * 60) {

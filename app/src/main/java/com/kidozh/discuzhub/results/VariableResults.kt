@@ -25,7 +25,7 @@ open class VariableResults : BaseResult() {
 
 
     @JsonProperty("formhash")
-    lateinit var formHash: String
+    @JvmField var formHash: String = ""
 
     @JsonProperty("ismoderator", defaultValue = "0", required = false)
     @JsonDeserialize(using = OneZeroBooleanJsonDeserializer::class)
@@ -37,6 +37,7 @@ open class VariableResults : BaseResult() {
     @JsonProperty("notice")
     var noticeNumber: newNoticeNumber? = null
 
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
     class newNoticeNumber {
         @JsonProperty("newpush")
         @JsonFormat(shape = JsonFormat.Shape.STRING)

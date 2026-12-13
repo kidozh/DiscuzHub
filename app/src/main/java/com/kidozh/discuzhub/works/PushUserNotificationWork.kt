@@ -3,7 +3,6 @@ package com.kidozh.discuzhub.works
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.drawerlayout.widget.DrawerLayout
@@ -43,21 +42,17 @@ class PushUserNotificationWork(private val context: Context, workerParams: Worke
     override fun doWork(): Result {
         // register notification channel
         NotificationUtils.createUsersUpdateChannel(context)
-        Log.d(TAG, "WORK HAS BEEN STARTED")
         // check if settings allow sync
         val allowSync = syncInformation(context)
-        Log.d(TAG, "allow sync permit $allowSync")
         if (!allowSync) {
             return Result.failure()
         }
         // check the time
         val dontDisturbAtNight = dontDisturbAtNight(context)
         if (dontDisturbAtNight && isMidNight) {
-            Log.d(TAG, "dontDisturb $dontDisturbAtNight")
             return Result.success()
         }
         val fetchInfoUserId = inputData.getInt(ConstUtils.WORK_MANAGER_PASS_USER_ID_KEY, -1)
-        Log.d(TAG, "GET FETCH USER ID $fetchInfoUserId")
         // fetch the user
         if (fetchInfoUserId == -1) {
             return Result.failure()
@@ -65,7 +60,6 @@ class PushUserNotificationWork(private val context: Context, workerParams: Worke
         userBriefInfo = getInstance(context)
             .getforumUserBriefInfoDao()
             .getUserById(fetchInfoUserId)
-        Log.d(TAG, "Get user info $userBriefInfo")
         // check the bbs's sync info
         if (userBriefInfo == null) {
             return Result.failure()
@@ -131,11 +125,11 @@ class PushUserNotificationWork(private val context: Context, workerParams: Worke
 
     private val intent: PendingIntent
         private get() {
-            val intent = Intent(context, DrawerLayout::class.java)
+            val intent = Intent(context, com.kidozh.discuzhub.activities.PortalActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, Discuz)
             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
-            return PendingIntent.getActivity(context, 0, intent, 0)
+            return PendingIntent.getActivity(context, userBriefInfo!!.id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 
     private fun pushNewUserNotification(notification: UserNotification) {
@@ -144,7 +138,6 @@ class PushUserNotificationWork(private val context: Context, workerParams: Worke
         var notificationContent = notification.note
         val notificationTag = String.valueOf(notification.id)
         notificationContent = notificationContent.replace("<.*?>".toRegex(), "")
-        Log.d(TAG, "Get notification $notificationContent")
         val pendingIntent: PendingIntent = if (notification.notificationExtraInfo != null) {
             var thread: Thread = Thread().apply {
                 tid = notification.notificationExtraInfo!!.tid
@@ -156,10 +149,10 @@ class PushUserNotificationWork(private val context: Context, workerParams: Worke
             intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, Discuz)
             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
             intent.putExtra("TID", notification.notificationExtraInfo!!.tid)
-            intent.putExtra("FID", notification.authorId)
+            intent.putExtra("TARGET_PID", notification.notificationExtraInfo!!.pid)
             intent.putExtra("SUBJECT", notification.notificationExtraInfo!!.subject)
             intent.putExtra(ConstUtils.PASS_THREAD_KEY, thread)
-            PendingIntent.getActivity(context, 0, intent, 0)
+            PendingIntent.getActivity(context, notification.id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         } else {
             intent

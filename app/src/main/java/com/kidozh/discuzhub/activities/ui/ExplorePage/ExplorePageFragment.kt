@@ -9,7 +9,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.TextUtils
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -82,7 +81,6 @@ class ExplorePageFragment : Fragment() {
         swController.setServiceWorkerClient(object : ServiceWorkerClient(){
             override fun shouldInterceptRequest(request: WebResourceRequest?): WebResourceResponse? {
                 if (request != null) {
-                    Log.d(TAG, "load service worker url "+request.url)
                     requireActivity().runOnUiThread {
                         parseURLAndOpen(requireContext(), bbsInfo, user, request.url.toString())
                     }
@@ -105,7 +103,6 @@ class ExplorePageFragment : Fragment() {
             }
         }
         binding.explorePageWebview.setWebViewClient(cookieClient)
-        Log.d(TAG, "load url $exploreURL")
         binding.explorePageWebview.loadUrl(exploreURL)
     }
 
@@ -117,7 +114,6 @@ class ExplorePageFragment : Fragment() {
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
 
             binding.explorePageProgressbar.visibility = View.VISIBLE
-            Log.d(TAG,"GET new URL "+url)
             parseURLAndOpen(context, bbsInfo, user, url)
             super.onPageStarted(view, url, favicon)
         }
@@ -128,7 +124,6 @@ class ExplorePageFragment : Fragment() {
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            Log.d(TAG,"request url "+request.url)
             return parseURLAndOpen(context, bbsInfo, user, request.url.toString())
 
         }
@@ -188,7 +183,6 @@ class ExplorePageFragment : Fragment() {
                     .replace("&lt;", "<")
                     .replace("&gt;", ">")
                     .replace("&nbsp;", " ")
-            Log.d(TAG,"Parse URL "+url)
             val uri = Uri.parse(url)
             val baseUri = Uri.parse(bbsInfo.base_url)
             val clickedUri = Uri.parse(url)

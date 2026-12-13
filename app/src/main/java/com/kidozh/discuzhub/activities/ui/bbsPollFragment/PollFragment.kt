@@ -5,7 +5,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -73,7 +72,6 @@ class PollFragment : Fragment() {
     var client: OkHttpClient? = null
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        Log.d(TAG, "Poll $pollInfo")
         configurePollInformation()
     }
 
@@ -144,7 +142,6 @@ class PollFragment : Fragment() {
             val checkedNumber: Int = pollInfo.checkedOptionNumber
             //val checkedNumber: Int = 0
             if (pollInfo.allowVote && checkedNumber > 0 && checkedNumber <= pollInfo.maxChoices) {
-                Log.d(TAG, "VOTING $formhash")
                 binding!!.bbsPollVoteBtn.isEnabled = false
                 val formBodyBuilder: FormBody.Builder = FormBody.Builder()
                     .add("formhash", formhash)
@@ -152,7 +149,6 @@ class PollFragment : Fragment() {
                 for (i in options.indices) {
                     val option = options[i]
                     if (option.checked) {
-                        Log.d(TAG, "Option id " + option.id)
                         formBodyBuilder.add("pollanswers[]", option.id)
                     }
                 }
@@ -176,7 +172,6 @@ class PollFragment : Fragment() {
                     override fun onResponse(call: Call, response: Response) {
                         if (response.isSuccessful && response.body != null) {
                             val s = response.body!!.string()
-                            Log.d(TAG, "recv poll $s")
                             mHandler.post {
                                 binding!!.bbsPollVoteBtn.isEnabled = true
                                 // need to notify the activity if success

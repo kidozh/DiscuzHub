@@ -1,6 +1,5 @@
 package com.kidozh.discuzhub.entities
 
-import android.util.Log
 import com.fasterxml.jackson.annotation.*
 import com.fasterxml.jackson.core.JsonParser
 import com.fasterxml.jackson.core.JsonProcessingException
@@ -140,7 +139,6 @@ class Poll : Serializable {
         @Throws(IOException::class, JsonProcessingException::class)
         override fun deserialize(p: JsonParser, ctxt: DeserializationContext): List<Option> {
             val currentToken = p.currentToken
-            Log.d(TAG, "Get json text " + p.text)
             if (currentToken == JsonToken.START_OBJECT) {
                 val codec = p.codec
                 val optionMapperNode = codec.readTree<JsonNode>(p)
@@ -212,7 +210,6 @@ class PollJsonDeserializer : JsonDeserializer<Poll?>() {
         return when (p.currentToken) {
 
             JsonToken.START_OBJECT -> {
-                Log.d(TAG,"Poll start at ${p.text}")
                 val mapper = jacksonObjectMapper()
                 return mapper.readValue(p,object : TypeReference<Poll>(){})
 

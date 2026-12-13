@@ -24,7 +24,6 @@ import android.text.Spanned
 import android.text.style.ClickableSpan
 import android.text.style.ImageSpan
 import android.text.style.StrikethroughSpan
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
@@ -82,13 +81,7 @@ val POST_MOBILE = 8
 
 class PostAdapter(private val discuz: Discuz, private val user: User?, viewThreadQueryStatus: ViewThreadQueryStatus) : RecyclerView.Adapter<PostViewHolder>() {
 
-    var postList: MutableList<Post> = mutableListOf<Post>()
-    set(value) {
-        Log.d(TAG,"Value new size "+value.size+" old size "+field.size)
-        field = value
-        val result = DiffUtil.calculateDiff(Post.Companion.DiffCallback(field, value))
-        result.dispatchUpdatesTo(this)
-    }
+    private var postList = mutableListOf<Post>()
 
     private val postCommentList: MutableMap<String, List<ThreadResult.Comment>> = HashMap()
     private var client = OkHttpClient()
@@ -122,25 +115,14 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
         if(newList == null){
             return
         }
-        Log.d(TAG,"Recv post list "+this.postList.size+" new list "+newList.size)
         val result = DiffUtil.calculateDiff(Post.Companion.DiffCallback(postList, newList))
-        this.postList = newList as MutableList<Post>
+        postList = newList
         result.dispatchUpdatesTo(this)
-        notifyDataSetChanged()
     }
 
 
 
     fun setPosts(newList: MutableList<Post>, viewThreadQueryStatus: ViewThreadQueryStatus, authorId: Int){
-        val iterator = newList.iterator()
-        while (iterator.hasNext()) {
-            val post = iterator.next()
-            // remove nullable message
-            if (post.message == "" && iterator.hasNext()) {
-                iterator.remove()
-            }
-        }
-        Log.d(TAG,"set post list "+this.postList.size+" new list "+newList.size)
         this.viewThreadQueryStatus = viewThreadQueryStatus
         this.authorId = authorId
         updateList(newList)
@@ -253,7 +235,6 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
         }
         decodeString = quoteMatcherInVer4.replaceAll("")
         // handle jammer contents
-        Log.d(TAG, "is removed contents " + isJammerContentsRemoved(context))
         if (isJammerContentsRemoved(context)) {
             decodeString = decodeString.replace("<font class=\"jammer\">.+</font>".toRegex(), "")
             decodeString = decodeString.replace("<span style=\"display:none\">.+</span>".toRegex(), "")
@@ -324,7 +305,7 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
         holder.mReplyBtn.setOnClickListener { replyListener!!.replyToSomeOne(post) }
 
         // advance option
-        if (discuz.apiVersion > 4) {
+        if (context is androidx.fragment.app.FragmentActivity) {
             holder.mPostAdvanceOptionImageView.visibility = View.VISIBLE
             // bind option
             holder.mPostAdvanceOptionImageView.setOnClickListener { v: View? -> showPopupMenu(holder.mPostAdvanceOptionImageView, post) }
@@ -364,7 +345,6 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
             val commentAdapter = CommentAdapter(discuz)
             val comments = postCommentList.getOrDefault(pidString, ArrayList())
             commentAdapter.commentList = comments
-            Log.d(TAG, "Get comments size " + comments.size)
             holder.mRecyclerview.isNestedScrollingEnabled = false
             holder.commentRecyclerview.adapter = commentAdapter
         } else {
@@ -385,7 +365,6 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
             postCommentList.putAll(commentList)
             commentList.forEach(
                     BiConsumer { key: String, value: List<ThreadResult.Comment> ->
-                        Log.d(TAG, "get comment key $key value $value")
                         val pid = key.toInt()
                         // this.postCommentList.put(key,value);
                         // find adapter and change it
@@ -406,7 +385,15 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
             return
         }
         val popupMenu = PopupMenu(context, view)
-        popupMenu.inflate(R.menu.post_option)
+        if (discuz.apiVersion > 4) popupMenu.inflate(R.menu.post_option)
+        com.kidozh.discuzhub.hub.ReadingAssistant.addActions(popupMenu.menu, context as androidx.fragment.app.FragmentActivity) {
+            org.jsoup.Jsoup.parse(post.message).text()
+        }
+        popupMenu.menu.add(android.R.string.copy).setOnMenuItemClickListener {
+            context.getSystemService(android.content.ClipboardManager::class.java)
+                .setPrimaryClip(android.content.ClipData.newPlainText(post.author, org.jsoup.Jsoup.parse(post.message).text()))
+            true
+        }
         // listen to this
         popupMenu.setOnMenuItemClickListener { item: MenuItem ->
             when (item.getItemId()) {
@@ -638,7 +625,6 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
             // Rescale to image
             var drawable = resource
             val screenWidth = textView.measuredWidth
-            Log.d(TAG,"The image is loaded "+width+" height "+height)
 
             if (screenWidth != 0 && width * height > DRAWABLE_SIMLEY_THRESHOLD) {
                 // this is not the simley and the size should be resized to screen width

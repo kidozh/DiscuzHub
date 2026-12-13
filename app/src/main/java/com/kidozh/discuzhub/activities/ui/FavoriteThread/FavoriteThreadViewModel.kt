@@ -66,19 +66,14 @@ class FavoriteThreadViewModel(application: Application) : AndroidViewModel(appli
         val retrofit = NetworkUtils.getRetrofitInstance(bbsInfo!!.base_url, client!!)
         val apiService = retrofit.create(DiscuzApiService::class.java)
         val favoriteCall: Call<FavoriteThreadResult> = apiService.getFavoriteThreadResult(page)
-        Log.d(TAG, "Get favorite result " + favoriteCall.request().url)
         favoriteCall.enqueue(object : Callback<FavoriteThreadResult?> {
             override fun onResponse(
                 call: Call<FavoriteThreadResult?>,
                 response: Response<FavoriteThreadResult?>
             ) {
                 if (response.isSuccessful && response.body() != null) {
-                    val result = response.body()
+                    val result = response.body() ?: return
                     resultMutableLiveData.postValue(result)
-                    Log.d(
-                        TAG,
-                        "Get response result " + result!!.isError() + response.raw().toString()
-                    )
                     if (result.isError()) {
                         networkState.postValue(ConstUtils.NETWORK_STATUS_FAILED)
                         errorMsgKey.postValue(result.errorMessage!!.key)
@@ -98,7 +93,6 @@ class FavoriteThreadViewModel(application: Application) : AndroidViewModel(appli
                         }
                     }
                 } else {
-                    Log.d(TAG, "Get favorite response failed" + response.body())
                     networkState.postValue(ConstUtils.NETWORK_STATUS_FAILED)
                     errorMsgContent.postValue(getApplication<Application>().getString(R.string.network_failed))
                 }

@@ -1,6 +1,5 @@
 package com.kidozh.discuzhub.entities
 
-import android.util.Log
 import java.util.*
 
 class DisplayForumQueryStatus(var fid: Int, page: Int) {
@@ -44,7 +43,6 @@ class DisplayForumQueryStatus(var fid: Int, page: Int) {
         if (orderBy != "") {
             options["orderby"] = orderBy
         }
-        Log.d(TAG, "Type id " + filterTypeId)
         if (filterTypeId != -1) {
             options["typeid"] = filterTypeId.toString()
             options["filter"] = "typeid"

@@ -4,7 +4,6 @@ import android.app.ActivityOptions
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -96,8 +95,6 @@ class SingleDiscuzActivity : BaseStatusActivity() {
                 R.id.add_a_account -> {
                     val intent = Intent(this, LoginActivity::class.java)
 
-
-                    Log.d(TAG, "ADD A account $bbs")
                     if (bbs != null) {
                         intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, bbs)
                         intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, null as User?)

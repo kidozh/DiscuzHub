@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.viewModels
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -52,17 +51,14 @@ class SmileyViewModel(application: Application) : AndroidViewModel(application) 
         if(smileyResultLiveData.value != null){
             return
         }
-        Log.d(TAG,"Smiley list init call ")
         val smileyCall = service.smileyResult
         smileyCall.enqueue(object : Callback<SmileyResult>{
             override fun onResponse(call: Call<SmileyResult>, response: Response<SmileyResult>) {
                 if(response.isSuccessful && response.body()!= null){
-                    Log.d(TAG,"Get smiley successful ")
                     smileyResultLiveData.postValue(response.body())
 
                 }
                 else{
-                    Log.d(TAG,"Get null")
                     errorMessage.postValue(ErrorMessage(response.code().toString(),
                             getApplication<Application>().getString(R.string.discuz_network_unsuccessful,
                                     response.message()
@@ -72,7 +68,6 @@ class SmileyViewModel(application: Application) : AndroidViewModel(application) 
             }
 
             override fun onFailure(call: Call<SmileyResult>, t: Throwable) {
-                Log.d(TAG,"Get smiley failed "+t.localizedMessage)
                 errorMessage.postValue(ErrorMessage(
                         getApplication<Application>().getString(R.string.discuz_network_failure_template),
                         if (t.localizedMessage == null) t.toString() else t.localizedMessage

@@ -2,7 +2,6 @@ package com.kidozh.discuzhub.activities.ui.notifications;
 
 import android.annotation.SuppressLint;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -71,7 +70,6 @@ public class NotificationsFragment extends Fragment {
     boolean lastSelected = false;
 
     void configureViewPager(){
-        Log.d(TAG, "Configuring notification fragment");
         binding.notificationsTablayout.setupWithViewPager(binding.notificationsViewpager);
         adapter  = new notificationViewPagerAdapter(getChildFragmentManager());
         binding.notificationsViewpager.setAdapter(adapter);
@@ -80,7 +78,6 @@ public class NotificationsFragment extends Fragment {
         binding.notificationsTablayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
-                Log.d(TAG,"Tab is selected "+tab.getTag());
                 String RESELECTED_TAG = "SELECTED";
                 if(!lastSelected){
                     int position = tab.getPosition();
@@ -110,13 +107,11 @@ public class NotificationsFragment extends Fragment {
 
             @Override
             public void onTabUnselected(TabLayout.Tab tab) {
-                Log.d(TAG,"tab is unselected "+tab.getPosition());
                 lastSelected = false;
             }
 
             @Override
             public void onTabReselected(TabLayout.Tab tab) {
-                Log.d(TAG,"Tab is reselected");
                 String RESELECTED_TAG = "SELECTED";
                 showPopupWhenTabSelected(tab.getPosition());
                 tab.setTag(RESELECTED_TAG);
@@ -193,7 +188,6 @@ public class NotificationsFragment extends Fragment {
         if(messageTab == null|| index >2){
             return;
         }
-        Log.d(TAG,"add popMenu to list "+index);
         popupMenu = new PopupMenu(getActivity().getApplicationContext(), messageTab.view);
         MenuInflater inflater = popupMenu.getMenuInflater();
         if(BuildConfig.BUILD_TYPE.contentEquals("chinaEdition")){
@@ -213,7 +207,6 @@ public class NotificationsFragment extends Fragment {
                         adapter.message_state = bbsNotificationMessagePortalFragment.FILTER_PUBLIC_MESSAGE;
                         messageTabInstance.setText(R.string.bbs_notification_public_pm);
                     }
-                    Log.d(TAG, "Adapter change message status " + adapter.message_state);
                     updateTabAndFragment(0);
                     return true;
                 }
@@ -261,13 +254,10 @@ public class NotificationsFragment extends Fragment {
             }
             switch (position){
                 case 0:{
-                    Log.d(TAG,"Position "+position+" message "+message_state);
                     if(message_state.equals(bbsNotificationMessagePortalFragment.FILTER_PRIVATE_MESSAGE)){
-                        Log.d(TAG,"GET PRIVATE MESSAGE STATE");
                         return bbsNotificationMessagePortalFragment.newInstance(bbsNotificationMessagePortalFragment.FILTER_PRIVATE_MESSAGE, Discuz,userBriefInfo);
                     }
                     else {
-                        Log.d(TAG,"GET PUBLIC MESSAGE STATE");
                         return bbsNotificationMessagePortalFragment.newInstance(bbsNotificationMessagePortalFragment.FILTER_PUBLIC_MESSAGE, Discuz,userBriefInfo);
                     }
 
@@ -288,7 +278,6 @@ public class NotificationsFragment extends Fragment {
                 }
             }
 
-            Log.d(TAG,"The number is not selected "+position);
             return new privacyProtectFragment();
 
         }

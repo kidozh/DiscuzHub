@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -141,7 +140,6 @@ public class AttachmentAdapter extends RecyclerView.Adapter<AttachmentAdapter.bb
                             holder.binding.attachmentCardview.setOnClickListener(new View.OnClickListener() {
                                 @Override
                                 public void onClick(View v) {
-                                    Log.d(TAG,"holder "+holder);
                                     if(holder!=null && !holder.isPictureLoaded){
                                         loadImageWithGlideInNetwork(holder,attachmentInfo);
                                     }
@@ -179,7 +177,6 @@ public class AttachmentAdapter extends RecyclerView.Adapter<AttachmentAdapter.bb
     public void onBindViewHolder(@NonNull bbsAttachmentViewHolder holder, int position) {
         Post.Attachment attachmentInfo = attachmentInfoList.get(position);
 
-        Log.d(TAG,"Cur attachment position : "+position+" filename "+attachmentInfo.filename);
         if(attachmentInfo.price != 0){
             holder.binding.attachmentPriceIcon.setVisibility(View.VISIBLE);
             if(attachmentInfo.payed){

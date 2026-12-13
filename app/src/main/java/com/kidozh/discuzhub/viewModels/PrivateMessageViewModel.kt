@@ -1,7 +1,6 @@
 package com.kidozh.discuzhub.viewModels
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import com.kidozh.discuzhub.R
@@ -53,7 +52,6 @@ class PrivateMessageViewModel(application: Application) : AndroidViewModel(appli
         }
         networkState.postValue(ConstUtils.NETWORK_STATUS_LOADING)
         val call = service.getPrivateMessageListResult(toUid,pageString)
-        Log.d(TAG,"Send list request ${call.request()}")
         call.enqueue(object : Callback<PrivateMessageResult>{
             override fun onResponse(call: Call<PrivateMessageResult>, response: Response<PrivateMessageResult>) {
                 if(response.isSuccessful && response.body() != null){
@@ -107,13 +105,11 @@ class PrivateMessageViewModel(application: Application) : AndroidViewModel(appli
             sendNetworkState.postValue(ConstUtils.NETWORK_STATUS_LOADING)
             val formHash = formHashMutableLiveData.value as String
             val call = service.sendPrivateMessage(plid,pmId,formHash,message, toUid.toString())
-            Log.d(TAG,"Call request ${call.request()} To uid "+toUid)
             call.enqueue(object : Callback<ApiMessageActionResult>{
                 override fun onResponse(call: Call<ApiMessageActionResult>, response: Response<ApiMessageActionResult>) {
                     if(response.isSuccessful && response.body() != null){
                         val returnedMessage = response.body() as ApiMessageActionResult
                         if(returnedMessage.message!= null){
-                            Log.d(TAG,"private message returned "+returnedMessage.message!!.key)
                             if(returnedMessage.message!!.key.equals("do_success")){
                                 errorMessageMutableLiveData.postValue(ErrorMessage(returnedMessage.message!!.key, returnedMessage.message!!.content))
                                 sendNetworkState.postValue(ConstUtils.NETWORK_STATUS_SUCCESSFULLY)
