@@ -21,7 +21,10 @@ class DisplayForumQueryStatus(var fid: Int, page: Int) {
         page = 1
         perPage = 15
         orderBy = ""
-        filterTypeId = 0
+        filterTypeId = -1
+        specialType = ""
+        dateline = 0
+        hasLoadAll = false
         filter = ""
     }
 
@@ -47,10 +50,6 @@ class DisplayForumQueryStatus(var fid: Int, page: Int) {
             options["typeid"] = filterTypeId.toString()
             options["filter"] = "typeid"
         }
-        if (orderBy != "") {
-            options["orderby"] = orderBy
-            options["filter"] = "reply"
-        }
         if (specialType != "") {
             options["specialtype"] = specialType
             options["filter"] = "specialtype"
@@ -61,6 +60,7 @@ class DisplayForumQueryStatus(var fid: Int, page: Int) {
         }
         if (filter != "") {
             options["filter"] = filter
+            if (filter == "recommend" || filter == "digest") options[filter] = "1"
         }
         return options
     }

@@ -602,7 +602,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
     @Override
     public void onPositveBtnClicked() {
-        new publishThreadTask().execute();
+        submitOnce();
     }
 
     @Override
@@ -1113,7 +1113,15 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
 
 
-    public class publishThreadTask extends AsyncTask<Void,Void,String>{
+    private boolean submitting;
+
+    private void submitOnce() {
+        if (submitting) return;
+        submitting = true;
+        new publishThreadTask().execute();
+    }
+
+    private class publishThreadTask extends AsyncTask<Void,Void,String>{
         String publishThreadApiUrl;
         Request request;
 
@@ -1339,6 +1347,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
         @Override
         protected void onPostExecute(String s) {
+            submitting = false;
             super.onPostExecute(s);
             // auto backup ?
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getApplicationContext()) ;
@@ -1392,7 +1401,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                     fragment.show(getSupportFragmentManager(),PostThreadConfirmDialogFragment.class.getSimpleName());
                 }
                 else {
-                    new publishThreadTask().execute();
+                    submitOnce();
                 }
 
 

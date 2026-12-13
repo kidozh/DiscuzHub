@@ -93,6 +93,18 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
         forumRuleFragment = ForumRuleFragment(discuz!!,user,forum)
     }
 
+    private val filters by lazy { com.kidozh.discuzhub.hub.ReadingFilters(this, discuz!!.id, user?.id ?: 0) }
+
+    override fun onResume() {
+        super.onResume()
+        refreshFilters()
+    }
+
+    private fun refreshFilters() {
+        val live = forumViewModel.totalThreadListMutableLiveData
+        live.value?.let { live.value = it }
+    }
+
     private fun bindViewModel() {
         forumViewModel.totalThreadListMutableLiveData.observe(this) {
             var threadTypeMap: HashMap<String, String> = HashMap()
@@ -102,7 +114,7 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
                 threadTypeMap =
                     forumViewModel.displayForumResultMutableLiveData.value!!.forumVariables.threadTypeInfo!!.idNameMap
             }
-            adapter.updateListAndType(it, threadTypeMap)
+            adapter.updateListAndType(it.filterNot { row -> filters.hidden(row.tid, forum.fid, row.subject) }, threadTypeMap)
             if (forumViewModel.forumStatusMutableLiveData.value != null) {
                 val page = forumViewModel.forumStatusMutableLiveData.value!!.page
                 // point to the next page
@@ -407,7 +419,7 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
                 val intent = Intent(this, UserProfileActivity::class.java)
                 intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, discuz)
                 intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
-                intent.putExtra("UID", user!!.uid.toString())
+                intent.putExtra("UID", user!!.uid)
                 startActivity(intent)
                 true
             }
@@ -533,6 +545,11 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menu.add(if (resources.configuration.locales[0].language == "zh") "本版块屏蔽词" else "Filter thread titles")
+            .setOnMenuItemClickListener {
+                filters.edit(this, forum.fid, ::refreshFilters)
+                true
+            }
         // Inflate the menu; this adds items to the action bar if it is present.
         // configureIntentData();
         if (user == null) {

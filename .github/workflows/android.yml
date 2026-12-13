@@ -23,7 +23,11 @@ jobs:
           java-version: '17'
       - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
       - uses: gradle/actions/setup-gradle@v5
-      - run: python3 scripts/release.py && ./gradlew testDebugUnitTest assembleDebug
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node --test test/*.mjs
+      - run: python3 scripts/release.py && ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest
       - uses: actions/upload-artifact@v7
         with:
           name: DiscuzHub-debug
@@ -98,6 +102,15 @@ jobs:
           gh release download "$GITHUB_REF_NAME" -D dist
           cmp metadata.json dist/release.json
           (cd dist && sha256sum -c SHA256SUMS)
+      - name: Check Play publishing identity
+        env:
+          PROVIDER: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+        run: |
+          if [[ -z "$PROVIDER" || -z "$ACCOUNT" ]]; then
+            echo "::error::Configure Discuz Hub's own Play identity per docs/release.md, then rerun this job."
+            exit 1
+          fi
       - id: auth
         uses: google-github-actions/auth@v3
         with:

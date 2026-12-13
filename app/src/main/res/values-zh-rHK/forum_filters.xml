@@ -1,0 +1,5 @@
+<resources>
+    <string name="sort_key_replies">回覆數</string>
+    <string name="sort_key_recommends">推薦數</string>
+    <string name="status_recommend">只看推薦</string>
+</resources>

@@ -17,7 +17,7 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.model.LazyHeaders
 import com.bumptech.glide.request.RequestOptions
-import com.franmontiel.persistentcookiejar.persistence.SharedPrefsCookiePersistor
+import com.kidozh.discuzhub.hub.finishLogin
 import com.kidozh.discuzhub.R
 import com.kidozh.discuzhub.database.UserDatabase
 import com.kidozh.discuzhub.databinding.ActivityLoginBbsBinding
@@ -306,43 +306,8 @@ class LoginActivity : BaseStatusActivity() {
         }
     }
 
-    private fun saveUserToDatabase(userBriefInfo: User, client: OkHttpClient, httpURL: String){
-        val httpUrl: HttpUrl = httpURL.toHttpUrlOrNull() ?: return
-        var insertedId: Long = 0
-        Thread{
-            // may clear all the users first
-            val firstMightExistUser = UserDatabase.getInstance(this).getforumUserBriefInfoDao().getFirstUserByDiscuzIdAndUid(discuz!!.id,userBriefInfo.uid)
-            if (firstMightExistUser != null){
-                // if not null then replace the first one
-                userBriefInfo.id = firstMightExistUser.id
-
-            }
-            // then insert this to database
-            insertedId = UserDatabase.getInstance(applicationContext).getforumUserBriefInfoDao().insert(userBriefInfo)
-            userBriefInfo.id = insertedId.toInt()
-            NetworkUtils.clearUserCookieInfo(applicationContext, userBriefInfo)
-            val savedClient = NetworkUtils.getPreferredClientWithCookieJarByUser(
-                applicationContext, userBriefInfo
-            )
-            val cookies = client.cookieJar.loadForRequest(httpUrl)
-
-            savedClient.cookieJar.saveFromResponse(httpUrl, cookies)
-            // manually set the cookie to shared preference
-            val sharedPrefsCookiePersistor = SharedPrefsCookiePersistor(
-                getSharedPreferences(
-                    NetworkUtils.getSharedPreferenceNameByUser(
-                        userBriefInfo
-                    ), MODE_PRIVATE
-                )
-            )
-
-            sharedPrefsCookiePersistor.saveAll(savedClient.cookieJar.loadForRequest(httpUrl))
-            runOnUiThread {
-                finishAfterTransition()
-            }
-
-        }.start()
-
+    private fun saveUserToDatabase(userBriefInfo: User, client: OkHttpClient, httpURL: String) {
+        finishLogin(discuz, "", userBriefInfo, client, httpURL.toHttpUrlOrNull() ?: return)
     }
 
     fun configureActionBar() {

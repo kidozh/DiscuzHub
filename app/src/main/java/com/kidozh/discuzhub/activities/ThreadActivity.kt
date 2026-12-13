@@ -12,6 +12,7 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import com.kidozh.discuzhub.hub.changeNotices
 import android.os.Handler
 import android.os.Looper
 import android.text.Html
@@ -206,7 +207,7 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
             if (threadResult?.threadPostVariables != null) {
                 authorid = threadResult.threadPostVariables.detailedThreadInfo.authorId
             }
-            // update list
+            invalidateOptionsMenu()
             postAdapter.setPosts(it.toMutableList(), viewThreadQueryStatus, authorid)
             if (it.isNotEmpty() && viewThreadQueryStatus.viewPid > 0) {
                 val target = postAdapter.getPosts().indexOfFirst { post -> post.pid == viewThreadQueryStatus.viewPid }
@@ -1687,6 +1688,15 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        val filters = com.kidozh.discuzhub.hub.ReadingFilters(this, discuz!!.id, user?.id ?: 0)
+        val zh = resources.configuration.locales[0].language == "zh"
+        val action = if (filters.muted(tid)) (if (zh) "取消静音" else "Unmute thread")
+            else (if (zh) "在列表中隐藏主题" else "Mute thread in lists")
+        menu.add(action).setOnMenuItemClickListener {
+            filters.toggle(tid)
+            invalidateOptionsMenu()
+            true
+        }
         com.kidozh.discuzhub.hub.ReadingAssistant.addActions(menu, this) {
             postAdapter.getPosts().joinToString("\n") { org.jsoup.Jsoup.parse(it.message).text() }
         }
@@ -1695,6 +1705,14 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
             menuInflater.inflate(R.menu.bbs_incognitive_thread_nav_menu, menu)
         } else {
             menuInflater.inflate(R.menu.bbs_thread_nav_menu, menu)
+            val author = threadDetailViewModel.threadPostResultMutableLiveData.value?.threadPostVariables?.detailedThreadInfo?.authorId
+            if (author == user?.uid && tid > 0) {
+                menu.add(if (resources.configuration.locales[0].language == "zh") "回帖提醒" else "Reply alerts")
+                    .setOnMenuItemClickListener {
+                        changeNotices(discuz!!, user!!, tid)
+                        true
+                    }
+            }
         }
         if (supportActionBar != null) {
             val ViewThreadQueryStatus = threadDetailViewModel.threadStatusMutableLiveData.value

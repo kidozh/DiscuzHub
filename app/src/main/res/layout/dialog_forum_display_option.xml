@@ -82,6 +82,18 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/sort_key_heat" />
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/sort_key_recommends"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sort_key_recommends" />
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/sort_key_replies"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sort_key_replies" />
             </com.google.android.material.chip.ChipGroup>
 
             <TextView
@@ -160,6 +172,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/status_hot" />
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/status_recommend"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/status_recommend" />
             </com.google.android.material.chip.ChipGroup>
 
             <TextView

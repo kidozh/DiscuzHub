@@ -19,6 +19,7 @@ enum class Section(val zh: String, val en: String, val module: String, val view:
     Unanswered("待回复", "Unanswered", "forumguide", "sofa"),
     HotBoards("热门版块", "Top forums", "hotforum"),
     Micro("微社区", "Community", "wsqindex"),
+    Groups("群组", "Groups", "group"),
     Alerts("全部提醒", "Alerts", "mynotelist"),
     Responses("回复", "Replies", "mynotelist", "post"),
     Mentions("提到我", "Mentions", "mynotelist", "at"),
@@ -26,6 +27,8 @@ enum class Section(val zh: String, val en: String, val module: String, val view:
     Private("私信", "Messages", "mypm"),
     Public("公共消息", "Bulletins", "publicpm"),
     Mine("我的主题", "My threads", "mythread"),
+    MyReplies("我的回复", "My replies", "mythread", "reply"),
+    MyComments("我的点评", "My comments", "mythread", "postcomment"),
     Stars("收藏主题", "Saved threads", "myfavthread"),
     StarBoards("收藏版块", "Saved forums", "myfavforum");
 
@@ -49,7 +52,7 @@ fun String.plain() = Jsoup.parseBodyFragment(this).text()
 fun JSONObject.text(key: String) = if (isNull(key)) "" else optString(key).plain()
 
 class DiscuzApi(val site: Discuz, val uid: Int?, client: OkHttpClient) {
-    private val http = client.newBuilder().followRedirects(false).retryOnConnectionFailure(false).build()
+    internal val http = client.newBuilder().followRedirects(false).retryOnConnectionFailure(false).build()
     val base = (site.base_url.trimEnd('/') + "/").toHttpUrl()
 
     fun request(module: String, params: Map<String, String> = emptyMap(), version: Int = 4): JSONObject {
@@ -71,7 +74,7 @@ class DiscuzApi(val site: Discuz, val uid: Int?, client: OkHttpClient) {
         }
     }
 
-    fun feed(section: Section, page: Int): List<Entry> {
+    fun feed(section: Section, page: Int, keyword: String = ""): List<Entry> {
         val params = mutableMapOf("page" to page.toString())
         when (section.module) {
             "newthreads" -> {
@@ -84,10 +87,15 @@ class DiscuzApi(val site: Discuz, val uid: Int?, client: OkHttpClient) {
                 params["view"] = "mypost"
                 params["type"] = section.view
             }
+            "group" -> {
+                params["tpp"] = "20"
+                if (keyword.isNotBlank()) params["kw"] = keyword.trim()
+            }
+            "mythread" -> params["type"] = section.view.ifBlank { "thread" }
             "forumguide" -> params["view"] = section.view
         }
         val vars = try {
-            request(section.module, params, if (section.module == "forumguide") 5 else 4)
+            request(section.module, params, if (section.module in setOf("forumguide", "group")) 5 else 4)
         } catch (error: IOException) {
             val identifier = when (section) {
                 Section.Replies -> "dz_newreply"
@@ -108,8 +116,9 @@ class ExpiredSession : IOException()
 fun entries(section: Section, vars: JSONObject): List<Entry> {
     val key = when (section) {
         Section.Boards -> "forumlist"
+        Section.Groups -> "grouplist"
         Section.Micro -> "forum_threadlist"
-        Section.HotBoards, Section.Mine, Section.New, Section.Hot,
+        Section.HotBoards, Section.Mine, Section.MyComments, Section.MyReplies, Section.New, Section.Hot,
         Section.Digest, Section.Replies, Section.Unanswered -> "data"
         else -> "list"
     }
@@ -122,6 +131,10 @@ fun entries(section: Section, vars: JSONObject): List<Entry> {
         val title = row.text("subject").ifBlank { row.text("title") }
         val replies = row.text("replies")
         when (section) {
+            Section.Groups -> if (fid > 0 && name.isNotBlank()) Entry(name, row.text("description"),
+                link = "forum.php?mod=group&fid=$fid") else null
+            Section.MyReplies, Section.MyComments -> if (tid > 0) Entry(title.ifBlank { "#$tid" },
+                row.text("message").ifBlank { row.text("comment") }, tid, fid, row.optInt("pid")) else null
             Section.Boards, Section.HotBoards -> if (fid > 0) Entry(name,
                 listOfNotNull(groups[row.optInt("fup")], row.text("description").take(100))
                     .filter(String::isNotBlank).joinToString(" · "), fid = fid, replyCount = row.optInt("todayposts")) else null

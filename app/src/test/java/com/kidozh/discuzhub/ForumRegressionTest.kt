@@ -59,4 +59,37 @@ class ForumRegressionTest {
             assertThrows(IOException::class.java) { ReplyNotice.recipient(page, other, "hash", 76) }
         }
     }
+
+    @Test fun directoryRebuildsOnlyKnownReadLinks() {
+        val url = "https://example.org/bbs/home.php?mod=task".toHttpUrl()
+        val html = """<h3><a href="home.php?mod=task&do=view&id=8&extra=1">Welcome</a></h3>
+            <h3><a href="home.php?mod=task&do=draw&id=2">Reward</a></h3>
+            <h3><a href="https://other.org/bbs/home.php?mod=task&do=view&id=1">Offsite</a></h3>"""
+        assertEquals("home.php?mod=task&do=view&id=8", parseDirectory(url, html, Directory.Tasks).single().link)
+    }
+
+    @Test fun requireMatchingAuthorForAlertChanges() {
+        val vars = JSONObject("""{"member_uid":"7","formhash":"abc","thread":{"tid":42,"authorid":7,"displayorder":0,"status":"33"}}""")
+        assertTrue(NoticeState.read(vars, 42, 7).enabled)
+        assertThrows(IllegalArgumentException::class.java) { NoticeState.read(vars, 42, 9) }
+        vars.getJSONObject("thread").put("authorid", 8)
+        assertThrows(IllegalArgumentException::class.java) { NoticeState.read(vars, 42, 7) }
+    }
+
+    @Test fun filterTitlesByNonemptyKeywords() {
+        assertTrue(ReadingFilters.matches("Android", "  android  \n"))
+        assertFalse(ReadingFilters.matches("Other", "Android\n\n"))
+    }
+
+    @Test fun combineRecommendationAndOrder() {
+        val filters = com.kidozh.discuzhub.entities.DisplayForumQueryStatus(1, 1)
+        filters.filter = "recommend"
+        filters.orderBy = "replies"
+        val query = filters.generateQueryHashMap()
+        assertEquals("recommend", query["filter"])
+        assertEquals("1", query["recommend"])
+        assertEquals("replies", query["orderby"])
+        filters.clear()
+        assertFalse(filters.generateQueryHashMap().containsKey("recommend"))
+    }
 }

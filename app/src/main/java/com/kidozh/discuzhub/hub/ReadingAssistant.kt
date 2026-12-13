@@ -55,7 +55,8 @@ object ReadingAssistant {
     }
 
     private fun ask(activity: FragmentActivity, context: String, history: String) {
-        val title = text("本机 AI · 结果仅供参考", "On-device AI · Check the result")
+        val title = if (context.length == 5000) text("本机 AI · 仅前 5000 字", "On-device AI · First 5,000 characters")
+            else text("本机 AI · 结果仅供参考", "On-device AI · Check the result")
         run(activity, title, { answer -> question(activity, context, "$history\nA: $answer") }) {
             if (Build.VERSION.SDK_INT < 31) throw UnsupportedOperationException()
             val model = GenerativeModelFutures.from(Generation.getClient())

@@ -99,11 +99,15 @@ fun Hub(activity: PortalActivity) {
                     val users = accounts
                     val accountKey = "account.${site.id}"
                     var generation by remember { mutableIntStateOf(0) }
+                    var chosen by rememberSaveable { mutableIntStateOf(if (site.id == activity.intent.getIntExtra("monitorSite", -1)) activity.intent.getIntExtra("monitorUser", 0) else prefs.getInt(accountKey, -1)) }
                     LifecycleResumeEffect(Unit) {
+                        if (prefs.contains("login.${site.id}")) {
+                            chosen = prefs.getInt("login.${site.id}", chosen)
+                            prefs.edit().remove("login.${site.id}").apply()
+                        }
                         generation++
                         onPauseOrDispose {}
                     }
-                    var chosen by rememberSaveable { mutableIntStateOf(if (site.id == activity.intent.getIntExtra("monitorSite", -1)) activity.intent.getIntExtra("monitorUser", 0) else prefs.getInt(accountKey, -1)) }
                     if (users == null) Loading() else {
                         val current = if (chosen == -1) users.firstOrNull() else users.find { it.id == chosen }
                         val session = remember(site, current, generation) { Session(activity, site, current) }
@@ -217,7 +221,7 @@ private fun Dashboard(session: Session, sites: List<Discuz>, users: List<User>,
                     val sections = when (tab) {
                         0 -> Section.entries.takeWhile { it != Section.Alerts }
                         1 -> Section.entries.subList(Section.Alerts.ordinal, Section.Mine.ordinal)
-                        else -> listOf(Section.Stars, Section.StarBoards, Section.Mine)
+                        else -> listOf(Section.Stars, Section.StarBoards, Section.Mine, Section.MyReplies, Section.MyComments)
                     }
                     if (tab == 2) LocalLibrary(session)
                     var section by rememberSaveable { mutableStateOf(if (tab == 0 && openLatest) Section.New else sections.first()) }
@@ -250,12 +254,32 @@ private fun Feed(session: Session, section: Section, revision: Int) {
     var loading by remember { mutableStateOf(true) }
     var failure by remember { mutableStateOf<Exception?>(null) }
     val state = rememberLazyListState()
-    LaunchedEffect(page, revision, retry, session) {
+    var keyword by rememberSaveable { mutableStateOf("") }
+    if (section == Section.Groups) {
+        var query by rememberSaveable { mutableStateOf(keyword) }
+        OutlinedTextField(query, { query = it }, singleLine = true,
+            label = { Text(words("搜索群组", "Search groups")) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            trailingIcon = {
+                IconButton({
+                    page = 1
+                    state.requestScrollToItem(0)
+                    keyword = query.trim()
+                    retry++
+                }) { Icon(Icons.Default.Search, words("搜索", "Search")) }
+            })
+    }
+    LaunchedEffect(page, revision, retry, session, keyword) {
         failure = null
         loading = true
         try {
-            entries = withContext(Dispatchers.IO) { session.api.feed(section, page) }
-            state.requestScrollToItem(0)
+            entries = withContext(Dispatchers.IO) {
+                val filters = ReadingFilters(session.activity, session.site.id, session.user?.id ?: 0)
+                session.api.feed(section, page, keyword).filterNot {
+                    section.ordinal < Section.Alerts.ordinal && filters.hidden(it.tid, it.fid, it.title)
+                }
+            }
+
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -275,7 +299,7 @@ private fun Feed(session: Session, section: Section, revision: Int) {
                 if (failure != null) Row {
                     TextButton({ retry++ }) { Text(words("重试", "Retry")) }
                     if (session.user != null) TextButton({ session.start(LoginActivity::class.java) }) { Text(words("重新登录", "Sign in")) }
-                    TextButton({ session.web("forum.php") }) { Text(words("访问原站", "Open site")) }
+                    TextButton({ session.web(if (section == Section.Groups) "search.php?mod=group" else "forum.php") }) { Text(words("访问原站", "Open site")) }
                 }
             }
         } else items(entries) { row ->
@@ -298,9 +322,9 @@ private fun Feed(session: Session, section: Section, revision: Int) {
         }
         if (section.paged) item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                TextButton({ page-- }, enabled = page > 1) { Text(words("上一页", "Previous")) }
+                TextButton({ page--; state.requestScrollToItem(0) }, enabled = page > 1) { Text(words("上一页", "Previous")) }
                 Text("$page")
-                TextButton({ page++ }, enabled = entries.isNotEmpty() && failure == null) { Text(words("下一页", "Next")) }
+                TextButton({ page++; state.requestScrollToItem(0) }, enabled = entries.isNotEmpty() && failure == null) { Text(words("下一页", "Next")) }
             }
         }
     }

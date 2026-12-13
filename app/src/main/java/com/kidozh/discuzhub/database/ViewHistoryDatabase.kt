@@ -33,7 +33,7 @@ abstract class ViewHistoryDatabase : RoomDatabase() {
 
         private fun getDatabase(context: Context): ViewHistoryDatabase {
             return Room.databaseBuilder(context, ViewHistoryDatabase::class.java, DB_NAME)
-                    .fallbackToDestructiveMigration()
+                    .addMigrations(*LegacyTables.ViewHistory.migrations())
                     .build()
         }
     }

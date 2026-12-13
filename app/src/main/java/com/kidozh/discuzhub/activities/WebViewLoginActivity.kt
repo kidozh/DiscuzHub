@@ -15,7 +15,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
-import com.franmontiel.persistentcookiejar.persistence.SharedPrefsCookiePersistor
+import com.kidozh.discuzhub.hub.finishLogin
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.kidozh.discuzhub.R
 import com.kidozh.discuzhub.activities.WebViewLoginActivity
@@ -198,7 +198,7 @@ class WebViewLoginActivity : BaseStatusActivity() {
         NetworkUtils.clearUserCookieInfo(applicationContext, userBriefInfo)
         val client = NetworkUtils.getPreferredClientWithCookieJar(applicationContext)
         // networkUtils.clearUserCookieInfo(getApplicationContext(),userBriefInfo);
-        val currentUrl = discuz?.base_url ?: binding!!.loginByWebWebview.url ?: return
+        val currentUrl = discuz?.base_url?.let { it.trimEnd('/') + "/" } ?: binding!!.loginByWebWebview.url ?: return
         val cookieString = cookieWebViewClientInstance!!.cookieString.getCookie(currentUrl) ?: return
         val cookieStringArray = cookieString.split(";").toTypedArray()
         val cookieList: MutableList<Cookie> = ArrayList()
@@ -235,32 +235,8 @@ class WebViewLoginActivity : BaseStatusActivity() {
         loginResultCall.enqueue(object : Callback<LoginResult?> {
             override fun onResponse(call: Call<LoginResult?>, response: Response<LoginResult?>) {
                 if (response.isSuccessful && response.body() != null) {
-                    val result = response.body()
-                    result!!.variables.userBriefInfo
-                    val parsedUserInfo = result.variables.userBriefInfo
-                    // save it to database
-                    if (discuz != null) {
-                        parsedUserInfo.belongedBBSID = discuz!!.id
-                    }
-
-                    //client.cookieJar().saveFromResponse(httpUrl,cookieList);
-                    val cookie = response.headers()["Set-Cookie"]
-                    if (discuz != null) {
-                        saveUserToDatabase(parsedUserInfo,client,httpUrl,"")
-                        //saveUserToDatabaseAsyncTask(parsedUserInfo, client, httpUrl).execute()
-                    } else {
-                        var baseURL = retrofit.baseUrl().toString()
-                        if (baseURL.endsWith("/")) {
-                            baseURL = baseURL.substring(0, baseURL.length - 1)
-                        }
-                        saveUserToDatabase(parsedUserInfo,client,httpUrl,baseURL)
-//                        saveUserToDatabaseAsyncTask(
-//                            parsedUserInfo,
-//                            client,
-//                            httpUrl,
-//                            baseURL
-//                        ).execute()
-                    }
+                    finishLogin(discuz, retrofit.baseUrl().toString().trimEnd('/'),
+                        response.body()!!.variables.userBriefInfo, client, httpUrl)
                 } else {
                     mHandler.post {
                         Toasty.error(
@@ -300,114 +276,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
         super.onDestroy()
         cookieWebViewClientInstance!!.cookieString.removeAllCookies { }
     }
-
-    fun saveUserToDatabase(userBriefInfo: User, client: OkHttpClient, httpUrl: HttpUrl, redirectURL: String){
-        var insertUserIdList: MutableList<Long> = ArrayList()
-        var discuzList: MutableList<Discuz> = ArrayList()
-        if (discuz != null) {
-            discuzList.add(discuz!!)
-        }
-        Thread{
-            if (discuz == null) {
-                // search it
-                discuzList = DiscuzDatabase.getInstance(applicationContext)
-                    .forumInformationDao
-                    .getBBSInformationsByBaseURL(redirectURL).toMutableList()
-                // insert them by bbs
-                for (i in discuzList.indices) {
-                    val discuz = discuzList[i]
-                    userBriefInfo.belongedBBSID = discuz.id
-                    val firstMightExistUser = UserDatabase.getInstance(this).getforumUserBriefInfoDao().getFirstUserByDiscuzIdAndUid(discuz.id,userBriefInfo.uid)
-                    if (firstMightExistUser != null){
-                        // if not null then replace the first one
-                        userBriefInfo.id = firstMightExistUser.id
-                        // then delete all the existing users
-                        getInstance(this).getforumUserBriefInfoDao().deleteAllUserByDiscuzIdAndUid(discuz.id,userBriefInfo.uid)
-                    }
-
-                    val insertedId = getInstance(applicationContext)
-                        .getforumUserBriefInfoDao().insert(userBriefInfo)
-                    insertUserIdList.add(insertedId)
-                }
-            } else {
-                // need to search it
-                val firstMightExistUser = getInstance(this).getforumUserBriefInfoDao().getFirstUserByDiscuzIdAndUid(discuz!!.id,userBriefInfo.uid)
-                if (firstMightExistUser != null){
-                    // if not null then replace the first one
-                    userBriefInfo.id = firstMightExistUser.id
-                    // then delete all the existing users
-                    getInstance(this).getforumUserBriefInfoDao().deleteAllUserByDiscuzIdAndUid(discuz!!.id,userBriefInfo.uid)
-                }
-
-                val insertedId = getInstance(applicationContext)
-                    .getforumUserBriefInfoDao().insert(userBriefInfo)
-                insertUserIdList.add(insertedId)
-            }
-
-            if (discuz != null) {
-                Toasty.success(
-                    this,
-                    String.format(
-                        getString(R.string.save_user_to_bbs_successfully_template),
-                        userBriefInfo.username,
-                        discuz!!.site_name
-                    ),
-                    Toast.LENGTH_SHORT
-                ).show()
-            } else if (discuzList.size > 1) {
-                Toasty.success(
-                    this,
-                    String.format(
-                        getString(R.string.bulk_save_user_to_bbs_successfully_template),
-                        discuzList.size
-                    ),
-                    Toast.LENGTH_SHORT
-                ).show()
-            } else if (discuzList.size == 1) {
-                Toasty.success(
-                    this,
-                    String.format(
-                        getString(R.string.save_user_to_bbs_successfully_template),
-                        userBriefInfo.username,
-                        discuzList[0].site_name
-                    ),
-                    Toast.LENGTH_SHORT
-                ).show()
-            } else {
-                Toasty.error(
-                    this,
-                    String.format(
-                        getString(R.string.save_user_bbs_not_found),
-                        userBriefInfo.username,
-                        redirectURL
-                    ),
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-            for (insertedId in insertUserIdList) {
-                userBriefInfo.id = insertedId.toInt()
-                val savedClient = NetworkUtils.getPreferredClientWithCookieJarByUser(
-                    applicationContext, userBriefInfo
-                )
-                val cookies = client.cookieJar.loadForRequest(httpUrl)
-                savedClient.cookieJar.saveFromResponse(httpUrl, cookies)
-                // manually set the cookie to shared preference
-                val sharedPrefsCookiePersistor = SharedPrefsCookiePersistor(
-                    getSharedPreferences(
-                        NetworkUtils.getSharedPreferenceNameByUser(userBriefInfo), MODE_PRIVATE
-                    )
-                )
-                sharedPrefsCookiePersistor.saveAll(savedClient.cookieJar.loadForRequest(httpUrl))
-            }
-
-            runOnUiThread{
-                finishAfterTransition()
-            }
-
-        }.start()
-
-    }
-
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         // Inflate the menu; this adds items to the action bar if it is present.

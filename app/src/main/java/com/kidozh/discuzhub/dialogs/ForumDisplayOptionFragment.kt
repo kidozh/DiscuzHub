@@ -58,6 +58,8 @@ class ForumDisplayOptionFragment : BottomSheetDialogFragment() {
                     "dateline" -> binding.sortKeyPublish.isChecked = true
                     "views" -> binding.sortKeyView.isChecked = true
                     "heats" -> binding.sortKeyHeat.isChecked = true
+                    "recommends" -> binding.sortKeyRecommends.isChecked = true
+                    "replies" -> binding.sortKeyReplies.isChecked = true
                 }
             }
             when(status.specialType){
@@ -71,6 +73,7 @@ class ForumDisplayOptionFragment : BottomSheetDialogFragment() {
             when(status.filter){
                 "digest" -> binding.statusDigest.isChecked = true
                 "hot" -> binding.statusHot.isChecked = true
+                "recommend" -> binding.statusRecommend.isChecked = true
                 else -> binding.statusGroup.clearCheck()
             }
 
@@ -155,6 +158,8 @@ class ForumDisplayOptionFragment : BottomSheetDialogFragment() {
                     R.id.sort_key_publish -> status.orderBy = "dateline"
                     R.id.sort_key_view -> status.orderBy = "views"
                     R.id.sort_key_heat -> status.orderBy = "heats"
+                    R.id.sort_key_recommends -> status.orderBy = "recommends"
+                    R.id.sort_key_replies -> status.orderBy = "replies"
                     else -> status.orderBy = ""
                 }
                 model.forumStatusMutableLiveData.postValue(status)
@@ -182,6 +187,7 @@ class ForumDisplayOptionFragment : BottomSheetDialogFragment() {
                 when(checkedId){
                     // clear category option
                     R.id.status_hot -> status.filter = "hot"
+                    R.id.status_recommend -> status.filter = "recommend"
                     R.id.status_digest -> status.filter = "digest"
                     else -> status.filter = ""
                 }

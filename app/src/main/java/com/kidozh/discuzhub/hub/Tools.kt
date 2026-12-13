@@ -29,6 +29,12 @@ private fun Heading(title: String) {
 fun Tools(session: Session) {
     val site = session.site
     val user = session.user
+    var directory by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Directory?>(null) }
+    directory?.let {
+        DirectoryView(session, it) { item -> directory = item }
+        return
+    }
+    val filters = ReadingFilters(session.activity, site.id, user?.id ?: 0)
     LazyColumn {
         item {
             Heading(words("账号与阅读", "Account and reading"))
@@ -37,16 +43,21 @@ fun Tools(session: Session) {
                 Tool(user.username) { session.start(UserProfileActivity::class.java) { putExtra("UID", user.uid) } }
                 Tool(words("积分记录", "Credits")) { session.web("home.php?mod=spacecp&ac=credit") }
                 Tool(words("我的回复", "My replies")) { session.web("home.php?mod=space&do=thread&view=me&type=reply") }
+                Tool(words("关注动态", "Following")) { directory = Directory.Following }
+                Tool(words("我的活动", "My activities")) { directory = Directory.Activities }
+                Tool(words("我的群组", "My groups")) { session.web("group.php?mod=my&view=join") }
                 Tool(words("好友与关注", "Friends and follows")) { session.web("home.php?mod=space&do=friend") }
             }
             Tool(words("浏览历史", "History")) { session.start(ViewHistoryActivity::class.java) }
             Tool(words("草稿箱", "Drafts")) { session.start(ThreadDraftActivity::class.java) }
+            Tool(words("全站屏蔽词", "Filter thread titles")) { filters.edit(session.activity, 0) {} }
+            Tool(words("恢复静音主题", "Unmute threads")) { filters.resetMuted(session.activity) }
             HorizontalDivider()
             Heading(words("社区", "Community"))
-            Tool(words("门户文章", "Portal")) { session.web("portal.php") }
+            Tool(words("门户文章", "Portal")) { directory = Directory.Portal }
             Tool(words("群组", "Groups")) { session.web("group.php") }
-            Tool(words("任务与奖励", "Tasks and rewards")) { session.web("home.php?mod=task") }
-            Tool(words("淘帖专辑", "Collections")) { session.web("forum.php?mod=collection") }
+            Tool(words("任务与奖励", "Tasks and rewards")) { directory = Directory.Tasks }
+            Tool(words("淘帖专辑", "Collections")) { directory = Directory.Collections }
             Tool(words("排行榜", "Rankings")) { session.web("misc.php?mod=ranklist") }
             Tool(words("站点原页", "Website")) { session.web("forum.php") }
             HorizontalDivider()

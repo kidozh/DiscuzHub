@@ -1,0 +1,5 @@
+<resources>
+    <string name="sort_key_replies">Replies</string>
+    <string name="sort_key_recommends">Recommendations</string>
+    <string name="status_recommend">Recommended only</string>
+</resources>
