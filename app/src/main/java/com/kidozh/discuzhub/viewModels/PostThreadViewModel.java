@@ -74,7 +74,7 @@ public class PostThreadViewModel extends AndroidViewModel {
     public void loadThreadPostParameter(){
 
         Request request = new Request.Builder()
-                .url(URLUtils.getCheckPostUrl(fid))
+                .url(URLUtils.getCheckPostUrl(discuz, fid))
                 .build();
         client.newCall(request).enqueue(new Callback() {
             @Override
@@ -114,7 +114,7 @@ public class PostThreadViewModel extends AndroidViewModel {
     }
 
     public void getSecureInfo(){
-        String url = URLUtils.getSecureParameterURL("post");
+        String url = URLUtils.getSecureParameterURL(discuz, "post");
         Request request = new Request.Builder()
                 .url(url)
                 .build();

@@ -596,7 +596,7 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                     binding.bbsPostCaptchaImageview.setImageDrawable(ContextCompat.getDrawable(this,R.drawable.ic_captcha_placeholder_24px))
                     // need a captcha
                     val captchaURL = secureInfoResult.captchaUrl(discuz!!.base_url)!!
-                    val captchaImageURL = URLUtils.getSecCodeImageURL(secureInfoResult.secureVariables!!.secHash)
+                    val captchaImageURL = URLUtils.getSecCodeImageURL(discuz!!, secureInfoResult.secureVariables!!.secHash)
                     // load it
                     val captchaRequest = Request.Builder()
                             .url(captchaURL)
@@ -1484,7 +1484,7 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
     }
 
     private fun sendReply(request: Request, mHandler: Handler) {
-        client.newCall(request).enqueue(object : Callback {
+        client.newBuilder().followRedirects(false).build().newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 mHandler.post {
                     binding.bbsThreadDetailCommentButton.setText(R.string.bbs_thread_comment)

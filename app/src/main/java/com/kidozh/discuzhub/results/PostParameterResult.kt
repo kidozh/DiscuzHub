@@ -21,11 +21,11 @@ class PostParameterResult : BaseResult() {
     class AllowPermission {
         @JsonProperty("allowpost")
         @JsonDeserialize(using = OneZeroBooleanJsonDeserializer::class)
-        var allowPost = false
+        var allowPost: Boolean? = null
 
         @JsonProperty("allowreply")
         @JsonDeserialize(using = OneZeroBooleanJsonDeserializer::class)
-        var allowReply = false
+        var allowReply: Boolean? = null
 
         @JvmField
         @JsonProperty("allowupload")

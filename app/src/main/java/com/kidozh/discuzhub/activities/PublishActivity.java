@@ -219,7 +219,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
     }
 
     private void configureClient(){
-        client = NetworkUtils.getPreferredClientWithCookieJarByUser(this, user);
+        client = NetworkUtils.getPreferredClientWithCookieJarByUser(this, user).newBuilder().followRedirects(false).build();
     }
 
     private void bindViewModel(){
@@ -297,7 +297,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                         binding.bbsPostCaptchaImageview.setImageDrawable(getDrawable(R.drawable.ic_captcha_placeholder_24px));
                         // need a captcha
                         String captchaURL = secureInfoResult.captchaUrl(discuz.base_url);
-                        String captchaImageURL = URLUtils.getSecCodeImageURL(secureInfoResult.secureVariables.secHash);
+                        String captchaImageURL = URLUtils.getSecCodeImageURL(discuz, secureInfoResult.secureVariables.secHash);
                         // load it
                         if(captchaURL == null){
                             return;
@@ -860,7 +860,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                 .addFormDataPart("hash",uploadHash)
                 .build();
         Request request = new Request.Builder()
-                .url(URLUtils.getSWFUploadAttachmentUrl(fid))
+                .url(URLUtils.getSWFUploadAttachmentUrl(discuz, fid))
                 .post(multipartBody)
                 .build();
         Context context = this;
@@ -965,22 +965,15 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
 
             request = new Request.Builder()
-                    .url(URLUtils.getUploadImageUrl())
+                    .url(URLUtils.getUploadImageUrl(discuz))
                     .post(multipartBody)
                     .build();
         }
 
         @Override
         protected String doInBackground(Bitmap... bitmaps) {
-            try{
-                Response response = client.newCall(request).execute();
-                if(response.isSuccessful() && response.body()!=null){
-                    String content = response.body().string();
-                    return content;
-                }
-                else {
-                    return null;
-                }
+            try (Response response = client.newCall(request).execute()) {
+                return response.isSuccessful() && response.body() != null ? response.body().string() : null;
             }
             catch (Exception e){
                 e.printStackTrace();
@@ -1120,6 +1113,16 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
     private void submitOnce() {
         if (submitting) return;
+        PostParameterResult params = postThreadViewModel.getThreadPostParameterResultMutableLiveData().getValue();
+        if (params != null) {
+            PostParameterResult.AllowPermission permissions = params.permissionVariables.allowPerm;
+            Boolean allowed = isAPostReply() ? permissions.getAllowReply() : permissions.getAllowPost();
+            if (Boolean.FALSE.equals(allowed) || user == null || params.permissionVariables.getMember_uid() != user.uid) {
+                boolean zh = "zh".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+                Toasty.warning(this, zh ? "请检查当前账号和版块发帖权限" : "Check your account and posting permissions", Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
         SecureInfoResult verification = postThreadViewModel.getSecureInfoResultMutableLiveData().getValue();
         com.kidozh.discuzhub.hub.SecurityAnswer.prompt(this, verification, answer -> {
             if (submitting || verification != postThreadViewModel.getSecureInfoResultMutableLiveData().getValue()) return;
@@ -1328,12 +1331,12 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             FormBody form = formBody.build();
             Request.Builder builder = new Request.Builder().post(form);
             if(!isAPostReply()){
-                builder.url(URLUtils.getPostThreadUrl(fid));
+                builder.url(URLUtils.getPostThreadUrl(discuz, fid));
             }
             else {
                 // int fidInt = Integer.parseInt(fid);
                 int fidInt = Integer.parseInt(fid);
-                builder.url(URLUtils.getReplyThreadUrl(fidInt,tid));
+                builder.url(URLUtils.getReplyThreadUrl(discuz, fidInt,tid));
 
             }
             request = builder.build();
@@ -1341,15 +1344,8 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
         @Override
         protected String doInBackground(Void... voids) {
-            try{
-                Response response = client.newCall(request).execute();
-                if(response.isSuccessful() && response.body()!=null){
-                    String content = response.body().string();
-                    return content;
-                }
-                else {
-                    return null;
-                }
+            try (Response response = client.newCall(request).execute()) {
+                return response.isSuccessful() && response.body() != null ? response.body().string() : null;
             }
             catch (Exception e){
                 e.printStackTrace();

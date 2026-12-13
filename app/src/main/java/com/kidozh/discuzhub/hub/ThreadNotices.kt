@@ -31,7 +31,7 @@ internal class ThreadNotices(private val account: User, site: Discuz, private va
     private val http = client.newBuilder().followRedirects(false).retryOnConnectionFailure(false).build()
     private val api = DiscuzApi(site, account.uid, http)
 
-    fun read() = NoticeState.read(api.request("viewthread", mapOf("tid" to "$tid", "ppp" to "1")), tid, account.uid)
+    fun read() = NoticeState.read(api.request("viewthread", mapOf("tid" to "$tid", "ppp" to "1"), 5), tid, account.uid)
 
     fun set(enable: Boolean) {
         val before = read()

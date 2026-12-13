@@ -114,8 +114,8 @@ public class URLUtils {
         return source;
     }
 
-    public static String getUploadImageUrl() {
-        Uri uri = Uri.parse(BASE_URL + "/api/mobile/index.php").buildUpon()
+    public static String getUploadImageUrl(Discuz site) {
+        Uri uri = Uri.parse(site.base_url.replaceFirst("/+$", "") + "/api/mobile/index.php").buildUpon()
                 .appendQueryParameter("version","4")
                 .appendQueryParameter("module","forumupload")
                 .appendQueryParameter("simple","1")
@@ -124,8 +124,8 @@ public class URLUtils {
         return uri.toString();
     }
 
-    public static String getCheckPostUrl(String fid){
-        Uri uri = Uri.parse(BASE_URL+"/api/mobile/index.php").buildUpon()
+    public static String getCheckPostUrl(Discuz site, String fid){
+        Uri uri = Uri.parse(site.base_url.replaceFirst("/+$", "")+"/api/mobile/index.php").buildUpon()
                 .appendQueryParameter("version","4")
                 .appendQueryParameter("module","checkpost")
                 .appendQueryParameter("fid",fid)
@@ -133,8 +133,8 @@ public class URLUtils {
         return uri.toString();
     }
 
-    public static String getSWFUploadAttachmentUrl(String fid) {
-        Uri uri = Uri.parse(BASE_URL + "/api/mobile/index.php").buildUpon()
+    public static String getSWFUploadAttachmentUrl(Discuz site, String fid) {
+        Uri uri = Uri.parse(site.base_url.replaceFirst("/+$", "") + "/api/mobile/index.php").buildUpon()
                 .appendQueryParameter("version","4")
                 .appendQueryParameter("module","forumupload")
                 .appendQueryParameter("fid",fid)
@@ -143,8 +143,8 @@ public class URLUtils {
     }
 
 
-    public static String getPostThreadUrl(String fid){
-        Uri uri = Uri.parse(BASE_URL+"/api/mobile/index.php").buildUpon()
+    public static String getPostThreadUrl(Discuz site, String fid){
+        Uri uri = Uri.parse(site.base_url.replaceFirst("/+$", "")+"/api/mobile/index.php").buildUpon()
                 .appendQueryParameter("version","4")
                 .appendQueryParameter("module","newthread")
                 .appendQueryParameter("fid",fid)
@@ -152,8 +152,8 @@ public class URLUtils {
         return uri.toString();
     }
 
-    public static String getReplyThreadUrl(int fid, int tid){
-        Uri uri = Uri.parse(BASE_URL+"/api/mobile/index.php").buildUpon()
+    public static String getReplyThreadUrl(Discuz site, int fid, int tid){
+        Uri uri = Uri.parse(site.base_url.replaceFirst("/+$", "")+"/api/mobile/index.php").buildUpon()
                 .appendQueryParameter("version","5")
                 .appendQueryParameter("module","sendreply")
                 .appendQueryParameter("fid",String.valueOf(fid))
@@ -229,9 +229,9 @@ public class URLUtils {
         return uri.toString();
     }
 
-    public static String getSecureParameterURL(String type){
+    public static String getSecureParameterURL(Discuz site, String type){
 
-        Uri uri = Uri.parse(BASE_URL+"/api/mobile/index.php").buildUpon()
+        Uri uri = Uri.parse(site.base_url.replaceFirst("/+$", "")+"/api/mobile/index.php").buildUpon()
                 .appendQueryParameter("version","4")
                 .appendQueryParameter("module","secure")
                 .appendQueryParameter("type",type)
@@ -239,9 +239,9 @@ public class URLUtils {
         return uri.toString();
     }
 
-    public static String getSecCodeImageURL(String secHash){
+    public static String getSecCodeImageURL(Discuz site, String secHash){
 
-        Uri uri = Uri.parse(BASE_URL+"/api/mobile/index.php").buildUpon()
+        Uri uri = Uri.parse(site.base_url.replaceFirst("/+$", "")+"/api/mobile/index.php").buildUpon()
                 .appendQueryParameter("version","4")
                 .appendQueryParameter("module","seccode")
                 .appendQueryParameter("sechash",secHash)

@@ -249,7 +249,7 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
         // for secure reason
         threadViewModel.secureInfo.observe(this) { secureInfoResult ->
             if (secureInfoResult != null) {
-                if (secureInfoResult.secureVariables == null) {
+                if (secureInfoResult.captchaUrl(discuz!!.base_url) == null) {
                     // don't need a code
                     binding.captchaLayout.visibility = View.GONE
 
@@ -263,9 +263,9 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
                         )
                     )
                     // need a captcha
-                    val captchaURL = secureInfoResult.secureVariables!!.secCodeURL
+                    val captchaURL = secureInfoResult.captchaUrl(discuz!!.base_url)!!
                     val captchaImageURL =
-                        URLUtils.getSecCodeImageURL(secureInfoResult.secureVariables!!.secHash)
+                        URLUtils.getSecCodeImageURL(discuz!!, secureInfoResult.secureVariables!!.secHash)
                     // load it
                     val captchaRequest = Request.Builder()
                         .url(captchaURL)

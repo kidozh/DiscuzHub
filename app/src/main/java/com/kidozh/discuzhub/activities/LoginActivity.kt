@@ -67,7 +67,7 @@ class LoginActivity : BaseStatusActivity() {
         val factory = OkHttpUrlLoader.Factory(client)
         Glide.get(this).registry.replace(GlideUrl::class.java, InputStream::class.java, factory)
         Glide.with(this)
-            .load(URLUtils.getBBSLogoUrl())
+            .load(URLUtils.getBBSLogoUrl(discuz!!.base_url))
             .error(R.drawable.ic_baseline_public_24)
             .placeholder(R.drawable.ic_baseline_public_24)
             .centerInside()
@@ -162,7 +162,7 @@ class LoginActivity : BaseStatusActivity() {
                     )
                     val captchaURL = secureInfoResult.captchaUrl(discuz!!.base_url)!!
                     val captchaImageURL =
-                        URLUtils.getSecCodeImageURL(secureInfoResult.secureVariables!!.secHash)
+                        URLUtils.getSecCodeImageURL(discuz!!, secureInfoResult.secureVariables!!.secHash)
                     val captchaRequest = Request.Builder()
                         .url(captchaURL)
                         .build()
