@@ -2,7 +2,7 @@ name: Android
 on:
   push:
     branches: [master, 'codex/**']
-    tags: ['v*+*']
+    tags: ['v*']
   pull_request:
     branches: [master]
   workflow_dispatch:
