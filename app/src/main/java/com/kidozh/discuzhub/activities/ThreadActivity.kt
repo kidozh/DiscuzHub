@@ -1704,6 +1704,24 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
             invalidateOptionsMenu()
             true
         }
+        menu.add(if (zh) "附件总览" else "Attachments").setOnMenuItemClickListener {
+            val files = postAdapter.getPosts().flatMap { post -> post.allAttachments.map { post to it } }
+            if (files.isEmpty()) {
+                Toast.makeText(this, if (zh) "已加载楼层没有附件" else "No attachments in loaded posts", Toast.LENGTH_SHORT).show()
+            } else {
+                val rows = files.map { (post, file) -> "#${post.position}   ${file.filename ?: file.ext.orEmpty()}" }
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(if (zh) "已加载楼层的附件" else "Attachments in loaded posts")
+                    .setItems(rows.toTypedArray()) { _, index ->
+                        val (post, file) = files[index]
+                        val target = postAdapter.getPosts().indexOfFirst { it.pid == post.pid }
+                        if (target >= 0) binding.postsRecyclerview.scrollToPosition(target)
+                        com.kidozh.discuzhub.dialogs.DownloadAttachmentDialogFragment.create(file)
+                            .show(supportFragmentManager, "download")
+                    }.show()
+            }
+            true
+        }
         com.kidozh.discuzhub.hub.ReadingAssistant.addActions(menu, this) {
             postAdapter.getPosts().joinToString("\n") { org.jsoup.Jsoup.parse(it.message).text() }
         }

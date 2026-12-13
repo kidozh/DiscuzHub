@@ -78,6 +78,7 @@
             android:name=".activities.ThreadDraftActivity"
             android:label="@string/bbs_draft_box" />
         <activity android:name=".activities.UserProfileActivity" />
+        <activity android:name=".hub.PersonalSpaceActivity" android:exported="false" />
         <activity android:name=".activities.PrivateMessageActivity" />
         <activity
             android:name=".activities.WebViewLoginActivity"
@@ -131,6 +132,14 @@
         <meta-data
             android:name="discuz_title"
             android:value="${discuz_title}" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.attachments"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/hub_attachments" />
+        </provider>
 
         <provider
             android:name="androidx.startup.InitializationProvider"

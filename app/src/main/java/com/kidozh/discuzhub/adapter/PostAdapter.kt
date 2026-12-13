@@ -312,19 +312,9 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
         } else {
             holder.mPostAdvanceOptionImageView.visibility = View.GONE
         }
-        if (!post.allAttachments.isEmpty()) {
-            val attachmentAdapter = AttachmentAdapter()
-            attachmentAdapter.setAttachmentInfoList(post.allAttachments)
-            holder.mRecyclerview.isNestedScrollingEnabled = false
-            holder.mRecyclerview.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
-            holder.mRecyclerview.adapter = attachmentAdapter
-        } else {
-            val attachmentAdapter = AttachmentAdapter()
-            attachmentAdapter.setAttachmentInfoList(post.allAttachments)
-            holder.mRecyclerview.isNestedScrollingEnabled = false
-            holder.mRecyclerview.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
-            holder.mRecyclerview.adapter = attachmentAdapter
-        }
+        holder.mRecyclerview.isNestedScrollingEnabled = false
+        holder.mRecyclerview.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
+        holder.mRecyclerview.adapter = AttachmentAdapter(discuz).apply { setAttachmentInfoList(post.allAttachments) }
         registerListener()
         if (viewThreadQueryStatus.authorId == -1) {
             // no author is filtered

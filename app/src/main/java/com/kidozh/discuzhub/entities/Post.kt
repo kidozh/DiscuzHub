@@ -186,26 +186,15 @@ class Post : Serializable {
             get() = isImageNum != 0
     }
 
-    val allAttachments: List<Attachment?>
-        get() {
-            val attachmentList: MutableList<Attachment?> = ArrayList()
-            val attachmentIdList = attachmentIdList
-            val imageIdList = imageIdList
-            val totalIdList: MutableList<String> = ArrayList()
-            if (imageIdList != null) {
-                totalIdList.addAll(imageIdList)
-            }
-            if (attachmentIdList != null) {
-                totalIdList.addAll(attachmentIdList)
-            }
-            for (key in totalIdList) {
-                if (attachmentMapper.containsKey(key)) {
-                    val attachment = attachmentMapper[key]
-                    attachmentList.add(attachment)
-                }
-            }
-            return attachmentList
-        }
+    val allAttachments: List<Attachment>
+        get() = (imageIdList + attachmentIdList + attachmentMapper.keys).distinct().mapNotNull { key ->
+            val item = attachmentMapper[key] ?: return@mapNotNull null
+            if (item.pid != 0 && item.pid != pid || item.tid != 0 && item.tid != tid) return@mapNotNull null
+            item.tid = tid
+            item.pid = pid
+            if (item.aid == 0) item.aid = key.toIntOrNull() ?: 0
+            item
+        }.distinctBy { it.aid }
 
     class AttachmentMapperDeserializer : JsonDeserializer<Map<String, Attachment>>() {
         @Throws(IOException::class, JsonProcessingException::class)

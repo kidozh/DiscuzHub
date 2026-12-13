@@ -165,18 +165,6 @@ interface DiscuzApiService {
     ): Call<UserNoteListResult>
 
     @FormUrlEncoded
-    @POST("$DISCUZ_API_PATH?version=4&module=topicadmin&action=moderate&modsubmit=yes&sendreasonpm=on")
-    fun adminThread(
-        @Field("formhash") formhash: String,
-        @Field("fid") fid: Int,
-        @Field("moderate[]") tids: List<Int>,
-        @Field("operations[]") operations: List<String>,
-        @Field("sticklevel") stickLevel :Int,
-        @Field("digestlevel") digestLevel :Int,
-        @Field("reason") reason: String,
-    ): Call<ApiMessageActionResult>
-
-    @FormUrlEncoded
     @POST("$DISCUZ_API_PATH?version=4&module=topicadmin&action=warn&modsubmit=yes&sendreasonpm=on")
     fun warnPost(
         @Field("formhash") formhash: String,

@@ -7,6 +7,9 @@ import android.os.Bundle
 import android.text.Html
 import android.text.SpannableString
 import android.view.MenuItem
+import com.kidozh.discuzhub.hub.Session
+import com.kidozh.discuzhub.hub.Shelf
+import com.kidozh.discuzhub.hub.openShelf
 import android.view.View
 import android.widget.TextView
 import androidx.core.text.HtmlCompat
@@ -757,6 +760,17 @@ class UserProfileActivity : BaseStatusActivity(), UserFriendFragment.OnFragmentI
 
         init {
         }
+    }
+
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
+        val site = discuz ?: return false
+        if (userId <= 0) return false
+        menu.add(if (resources.configuration.locales[0].language == "zh") "主题与回复" else "Threads and replies")
+            .setOnMenuItemClickListener {
+                Session(this, site, user).openShelf(Shelf.Threads, userId)
+                true
+            }
+        return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

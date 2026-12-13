@@ -28,6 +28,9 @@ jobs:
           node-version: '24'
       - run: node --test test/*.mjs
       - run: python3 scripts/release.py && ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest
+      - name: Verify upgrades and attachment transfers on Android
+        timeout-minutes: 12
+        run: bash scripts/test_device.sh
       - uses: actions/upload-artifact@v7
         with:
           name: DiscuzHub-debug

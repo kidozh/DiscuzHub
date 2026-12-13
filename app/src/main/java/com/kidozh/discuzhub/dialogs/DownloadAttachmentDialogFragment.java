@@ -1,28 +1,22 @@
 package com.kidozh.discuzhub.dialogs;
 
 import android.app.Dialog;
-import android.app.DownloadManager;
-import android.content.Context;
-import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.kidozh.discuzhub.R;
+import com.kidozh.discuzhub.hub.AttachmentFilesKt;
+import com.kidozh.discuzhub.activities.BaseStatusActivity;
 import com.kidozh.discuzhub.databinding.DialogAttachmentInformationBinding;
 import com.kidozh.discuzhub.entities.Post;
-import com.kidozh.discuzhub.utilities.URLUtils;
 import com.kidozh.discuzhub.utilities.TimeDisplayUtils;
 
-import es.dmoral.toasty.Toasty;
 
 public class DownloadAttachmentDialogFragment extends DialogFragment {
     private static String TAG = DownloadAttachmentDialogFragment.class.getSimpleName();
@@ -33,10 +27,13 @@ public class DownloadAttachmentDialogFragment extends DialogFragment {
     DialogAttachmentInformationBinding binding;
 
 
-    public DownloadAttachmentDialogFragment(@NonNull Post.Attachment attachment){
-        this.attachment = attachment;
+    public static DownloadAttachmentDialogFragment create(Post.Attachment attachment) {
+        Bundle args = new Bundle();
+        args.putSerializable("file", attachment);
+        DownloadAttachmentDialogFragment instance = new DownloadAttachmentDialogFragment();
+        instance.setArguments(args);
+        return instance;
     }
-
 
     @NonNull
     @Override
@@ -50,37 +47,23 @@ public class DownloadAttachmentDialogFragment extends DialogFragment {
         // Pass null as the parent view because its going in the dialog layout
         binding = DialogAttachmentInformationBinding.inflate(inflater);
         View view = binding.getRoot();
+        attachment = (Post.Attachment) requireArguments().getSerializable("file");
         renderDialog();
-        String source = URLUtils.getAttachmentURL(attachment);
-        Context mContext = getContext();
-        builder.setView(view)
-                // Add action buttons
-                .setTitle(getString(R.string.download_file))
-                .setPositiveButton(android.R.string.ok,(dialog, which) -> {
-                    DownloadManager.Request request = new DownloadManager.Request(Uri.parse(source));
-                    request.setDestinationInExternalFilesDir(mContext, Environment.DIRECTORY_DOWNLOADS,attachment.filename);
-
-                    DownloadManager downloadManager= (DownloadManager) mContext.getSystemService(Context.DOWNLOAD_SERVICE);
-                    request.setTitle(mContext.getString(R.string.bbs_downloading_file_template,attachment.filename));
-                    request.setDescription(attachment.filename);
-                    request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                    if(downloadManager!=null){
-                        downloadManager.enqueue(request);
-                        Toasty.success(mContext,mContext.getString(R.string.bbs_downloading_attachment), Toast.LENGTH_LONG).show();
-                    }
-                    else {
-                        Toasty.error(mContext,mContext.getString(R.string.bbs_downloading_attachment_failed), Toast.LENGTH_LONG).show();
-                    }
-                });
-
-
+        builder.setView(view).setTitle(R.string.download_file).setNegativeButton(android.R.string.cancel, null);
+        if (attachment.price <= 0 || attachment.payed) {
+            builder.setPositiveButton(android.R.string.ok, (dialog, which) ->
+                    AttachmentFilesKt.queueAttachment((BaseStatusActivity) requireActivity(), attachment));
+        } else {
+            boolean zh = "zh".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+            builder.setMessage(zh ? "请先在论坛购买此附件" : "Purchase this attachment on the forum first");
+        }
         return builder.create();
     }
 
     private void renderDialog(){
         binding.filename.setText(attachment.filename);
         binding.fileSize.setText(attachment.attachSize);
-        binding.fileUploadTime.setText(TimeDisplayUtils.getLocalePastTimeString(getContext(),attachment.updateAt));
+        if (attachment.updateAt != null) binding.fileUploadTime.setText(TimeDisplayUtils.getLocalePastTimeString(getContext(),attachment.updateAt));
         binding.fileDownloadTimes.setText(getString(R.string.attachment_download_time,attachment.downloads));
         if(attachment.price != 0){
             binding.filePriceTag.setVisibility(View.VISIBLE);
@@ -107,15 +90,4 @@ public class DownloadAttachmentDialogFragment extends DialogFragment {
         }
     }
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-
-    }
-
-    @Override
-    public void onAttach(@NonNull Context context) {
-        super.onAttach(context);
-
-    }
 }

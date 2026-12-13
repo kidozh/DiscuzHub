@@ -29,6 +29,11 @@ private fun Heading(title: String) {
 fun Tools(session: Session) {
     val site = session.site
     val user = session.user
+    var downloads by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (downloads) {
+        Downloads(session) { downloads = false }
+        return
+    }
     var details by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     if (details) {
         SiteDetails(session) { details = false }
@@ -47,14 +52,16 @@ fun Tools(session: Session) {
             else {
                 Tool(user.username) { session.start(UserProfileActivity::class.java) { putExtra("UID", user.uid) } }
                 Tool(words("积分记录", "Credits")) { session.web("home.php?mod=spacecp&ac=credit") }
-                Tool(words("我的回复", "My replies")) { session.web("home.php?mod=space&do=thread&view=me&type=reply") }
+                Tool(words("我的回复", "My replies")) { session.openShelf(Shelf.Replies) }
                 Tool(words("关注动态", "Following")) { directory = Directory.Following }
-                Tool(words("我的活动", "My activities")) { directory = Directory.Activities }
+                Tool(words("我的参与", "Activities, polls and trades")) { session.openShelf(Shelf.Hosted) }
+                Tool(words("网页草稿", "Forum drafts")) { session.openShelf(Shelf.Drafts) }
                 Tool(words("我的群组", "My groups")) { session.web("group.php?mod=my&view=join") }
                 Tool(words("好友与关注", "Friends and follows")) { session.web("home.php?mod=space&do=friend") }
             }
             Tool(words("浏览历史", "History")) { session.start(ViewHistoryActivity::class.java) }
-            Tool(words("草稿箱", "Drafts")) { session.start(ThreadDraftActivity::class.java) }
+            Tool(words("附件下载", "Downloads")) { downloads = true }
+            Tool(words("本机草稿", "Local drafts")) { session.start(ThreadDraftActivity::class.java) }
             Tool(words("全站屏蔽词", "Filter thread titles")) { filters.edit(session.activity, 0) {} }
             Tool(words("恢复静音主题", "Unmute threads")) { filters.resetMuted(session.activity) }
             HorizontalDivider()

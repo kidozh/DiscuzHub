@@ -41,7 +41,6 @@ import com.kidozh.discuzhub.utilities.AnimationUtils.getAnimatedAdapter
 import com.kidozh.discuzhub.utilities.AnimationUtils.getRecyclerviewAnimation
 import com.kidozh.discuzhub.utilities.UserPreferenceUtils.syncInformation
 import com.kidozh.discuzhub.utilities.bbsLinkMovementMethod.OnLinkClickedListener
-import com.kidozh.discuzhub.viewModels.AdminThreadViewModel
 import com.kidozh.discuzhub.viewModels.ForumViewModel
 import es.dmoral.toasty.Toasty
 import retrofit2.Call
@@ -780,8 +779,9 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
         // trigger admin dialog ?
         VibrateUtils.vibrateForError(this)
         if(forumViewModel.displayForumResultMutableLiveData.value?.forumVariables?.moderator?.equals(true) == true && user!= null){
-            val adminThreadDialogFragment = AdminThreadDialogFragment(discuz!!, user!!, forumViewModel.displayForumResultMutableLiveData.value!!.forumVariables.forum.fid,thread, forumViewModel.displayForumResultMutableLiveData.value!!.forumVariables.formHash)
-            adminThreadDialogFragment.show(supportFragmentManager, adminThreadDialogFragment.tag)
+            val fid = forumViewModel.displayForumResultMutableLiveData.value!!.forumVariables.forum.fid
+            AdminThreadDialogFragment.create(fid, thread.tid, thread.subject.orEmpty())
+                .show(supportFragmentManager, "moderation")
         }
         else{
             Toasty.info(this,getString(R.string.no_admin_rights),Toast.LENGTH_LONG).show()
@@ -789,28 +789,12 @@ class ForumActivity : BaseStatusActivity(), OnRefreshBtnListener, OnLinkClickedL
 
     }
 
-    override fun onThreadSuccessfullyAdmined(thread: Thread, adminStatus: AdminThreadViewModel.AdminStatus) {
-        // deal with adapter
-        for((index, threadInList) in adapter.threadList.withIndex()){
-            if(thread.tid == threadInList.tid){
-                // modify this
-                if(adminStatus.operatePin){
-                    thread.displayOrder = adminStatus.pinnedLevel
-                }
-                if(adminStatus.operateDigest){
-                    thread.digest = adminStatus.digestLevel != 0
-                }
-                adapter.threadList[index] = thread
-                adapter.notifyItemChanged(index)
-            }
-        }
-
+    override fun onThreadSuccessfullyAdmined() {
+        forumViewModel.forumStatusMutableLiveData.value?.let(::reConfigureAndRefreshPage)
     }
-
-
 }
 
-interface OnThreadAdmined{
+interface OnThreadAdmined {
     fun adminThread(thread: Thread)
-    fun onThreadSuccessfullyAdmined(thread: Thread, adminStatus: AdminThreadViewModel.AdminStatus)
+    fun onThreadSuccessfullyAdmined()
 }

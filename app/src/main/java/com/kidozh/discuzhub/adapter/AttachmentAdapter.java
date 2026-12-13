@@ -29,7 +29,8 @@ import com.kidozh.discuzhub.activities.FullImageActivity;
 import com.kidozh.discuzhub.databinding.ItemBbsAttachmentInfoBinding;
 import com.kidozh.discuzhub.dialogs.DownloadAttachmentDialogFragment;
 import com.kidozh.discuzhub.entities.Post;
-import com.kidozh.discuzhub.utilities.URLUtils;
+import com.kidozh.discuzhub.hub.AttachmentFilesKt;
+import com.kidozh.discuzhub.entities.Discuz;
 import com.kidozh.discuzhub.utilities.NetworkUtils;
 
 
@@ -40,6 +41,8 @@ import java.util.List;
 public class AttachmentAdapter extends RecyclerView.Adapter<AttachmentAdapter.bbsAttachmentViewHolder> {
     private static final String TAG = AttachmentAdapter.class.getSimpleName();
     Context mContext;
+    private final Discuz site;
+    public AttachmentAdapter(Discuz site) { this.site = site; }
     private List<Post.Attachment> attachmentInfoList;
 
     public void setAttachmentInfoList(@NonNull List<Post.Attachment> attachmentInfoList) {
@@ -65,7 +68,8 @@ public class AttachmentAdapter extends RecyclerView.Adapter<AttachmentAdapter.bb
     void loadImageWithGlideInNetwork(bbsAttachmentViewHolder holder, Post.Attachment attachmentInfo){
         OkHttpUrlLoader.Factory factory = new OkHttpUrlLoader.Factory(NetworkUtils.getPreferredClient(mContext));
         Glide.get(mContext).getRegistry().replace(GlideUrl.class, InputStream.class,factory);
-        String source = URLUtils.getAttachmentURL(attachmentInfo);
+        String source = AttachmentFilesKt.previewUrl(site, attachmentInfo);
+        if (source == null) return;
 
         RequestOptions options = new RequestOptions()
                 //.centerCrop()
@@ -116,7 +120,8 @@ public class AttachmentAdapter extends RecyclerView.Adapter<AttachmentAdapter.bb
             // retrieve file from cache
             OkHttpUrlLoader.Factory factory = new OkHttpUrlLoader.Factory(NetworkUtils.getPreferredClient(mContext));
             Glide.get(mContext).getRegistry().replace(GlideUrl.class, InputStream.class,factory);
-            String source = URLUtils.getAttachmentURL(attachmentInfo);
+            String source = AttachmentFilesKt.previewUrl(site, attachmentInfo);
+        if (source == null) return;
 
             RequestOptions options = new RequestOptions()
                     .centerInside()
@@ -177,6 +182,13 @@ public class AttachmentAdapter extends RecyclerView.Adapter<AttachmentAdapter.bb
     public void onBindViewHolder(@NonNull bbsAttachmentViewHolder holder, int position) {
         Post.Attachment attachmentInfo = attachmentInfoList.get(position);
 
+        Glide.with(mContext).clear(holder.binding.bbsAttachmentImageview);
+        holder.binding.bbsAttachmentImageview.setImageResource(R.drawable.vector_drawable_image_crash);
+        holder.binding.attachmentCardview.setOnClickListener(null);
+        holder.binding.attachmentCardview.setOnLongClickListener(v -> {
+            showDownload(attachmentInfo);
+            return true;
+        });
         if(attachmentInfo.price != 0){
             holder.binding.attachmentPriceIcon.setVisibility(View.VISIBLE);
             if(attachmentInfo.payed){
@@ -224,16 +236,16 @@ public class AttachmentAdapter extends RecyclerView.Adapter<AttachmentAdapter.bb
             else {
                 holder.binding.bbsAttachmentImageview.setImageDrawable(mContext.getDrawable(R.drawable.ic_ext_icon_file_not_found_32px));
             }
-            // for download information
-            holder.binding.attachmentCardview.setOnClickListener(v -> {
-                // show the information in dialog
-                FragmentManager fragmentManager = ((BaseStatusActivity) mContext).getSupportFragmentManager();
-                DownloadAttachmentDialogFragment fragment = new DownloadAttachmentDialogFragment(attachmentInfo);
-                fragment.show(fragmentManager,DownloadAttachmentDialogFragment.class.getSimpleName());
-
-            });
+            holder.binding.attachmentCardview.setOnClickListener(v -> showDownload(attachmentInfo));
         }
+    }
 
+    private void showDownload(Post.Attachment attachment) {
+        if (!(mContext instanceof BaseStatusActivity)) return;
+        BaseStatusActivity activity = (BaseStatusActivity) mContext;
+        FragmentManager manager = activity.getSupportFragmentManager();
+        if (activity.discuz == null || activity.discuz.getId() != site.getId() || manager.isStateSaved()) return;
+        DownloadAttachmentDialogFragment.create(attachment).show(manager, "download");
     }
 
     @Override

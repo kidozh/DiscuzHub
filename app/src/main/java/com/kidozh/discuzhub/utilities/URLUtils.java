@@ -5,7 +5,6 @@ import android.net.Uri;
 import androidx.annotation.NonNull;
 
 import com.kidozh.discuzhub.entities.Discuz;
-import com.kidozh.discuzhub.entities.Post;
 
 public class URLUtils {
     public static String TAG = URLUtils.class.getSimpleName();
@@ -80,39 +79,6 @@ public class URLUtils {
 
 
 
-
-    public static String getAttachmentWithAlienCode(String alienCode){
-        Uri uri = Uri.parse(BASE_URL+"/forum.php").buildUpon()
-                .appendQueryParameter("mod","attachment")
-                .appendQueryParameter("aid",alienCode)
-                .build();
-        return uri.toString();
-    }
-
-    public static String getAttachmentURL(Post.Attachment attachmentInfo){
-        String source;
-
-        if(attachmentInfo.remote){
-            // this is remote URL
-            source = attachmentInfo.url + attachmentInfo.attachment;
-        }
-        else {
-            // this is local URL
-            // Log.d(TAG,"Get attachment aliencode "+attachmentInfo.aidEncode);
-            if(attachmentInfo.aidEncode!=null && attachmentInfo.aidEncode.length()!=0) {
-                source = URLUtils.getAttachmentWithAlienCode(attachmentInfo.aidEncode);
-            }
-            else if(attachmentInfo.url !=null && attachmentInfo.attachment !=null){
-                source = URLUtils.getBaseUrl()+"/"+ attachmentInfo.url + attachmentInfo.attachment;
-            }
-            else {
-                // have no way give blank
-                source = "";
-            }
-
-        }
-        return source;
-    }
 
     public static String getUploadImageUrl(Discuz site) {
         Uri uri = Uri.parse(site.base_url.replaceFirst("/+$", "") + "/api/mobile/index.php").buildUpon()
