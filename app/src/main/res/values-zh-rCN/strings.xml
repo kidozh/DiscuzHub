@@ -496,7 +496,6 @@
     <string name="reply_post_title">向%1$s回复消息，pid为%2$d</string>
     <string name="bbs_reply_notice_author_string">[quote][size=2][url=%1$s][color=#999999]%2$s 发表于 %3$s[/color][/url][/size]\n %4$s[/quote]</string>
     <string name="bbs_reply_thread">回复一个帖子</string>
-    <string name="bbs_save_draft_not_support_when_replying">目前还无法将回复某个帖子的内容存储到数据库之中，我们会在未来版本中支持这个功能。</string>
     <string name="reply_password_not_set">在回复时，您无法设置密码。</string>
     <string name="preference_title_outlink_warn">外链跳转提醒</string>
     <string name="outlink_warn_title">你正要访问外链</string>

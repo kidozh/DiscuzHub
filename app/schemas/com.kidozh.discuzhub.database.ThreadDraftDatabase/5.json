@@ -1,0 +1,107 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 5,
+    "identityHash": "0ec6631f933364975279b5ba0b21adf1",
+    "entities": [
+      {
+        "tableName": "ThreadDraft",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `subject` TEXT, `content` TEXT, `ownerUid` INTEGER, `replyTid` INTEGER, `editorData` TEXT, `voiceClip` BLOB, `lastUpdateAt` INTEGER, `belongBBSId` INTEGER NOT NULL, `fid` TEXT, `forumName` TEXT, `typeid` TEXT, `typeName` TEXT, `apiString` TEXT, `password` TEXT, `freeMessage` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subject",
+            "columnName": "subject",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "content",
+            "columnName": "content",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ownerUid",
+            "columnName": "ownerUid",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "replyTid",
+            "columnName": "replyTid",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "editorData",
+            "columnName": "editorData",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "voiceClip",
+            "columnName": "voiceClip",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "lastUpdateAt",
+            "columnName": "lastUpdateAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "belongBBSId",
+            "columnName": "belongBBSId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fid",
+            "columnName": "fid",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "forumName",
+            "columnName": "forumName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "typeid",
+            "columnName": "typeid",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "typeName",
+            "columnName": "typeName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "apiString",
+            "columnName": "apiString",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "password",
+            "columnName": "password",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "freeMessage",
+            "columnName": "freeMessage",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0ec6631f933364975279b5ba0b21adf1')"
+    ]
+  }
+}

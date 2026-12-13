@@ -13,6 +13,24 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal">
 
+            <Button
+                android:id="@+id/voice_note"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:text="@string/voice_action"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/poll_options"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:text="@string/poll_title"
+                android:visibility="gone" />
+
             <ImageView
                 android:id="@+id/action_bold"
                 android:layout_width="40dp"

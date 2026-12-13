@@ -18,6 +18,7 @@ import java.util.List;
 
 public class UploadAttachmentInfoAdapter extends RecyclerView.Adapter<UploadAttachmentInfoAdapter.UploadAttachmentViewHolder> {
 
+    public java.util.function.Consumer<UploadAttachment> onRemove;
     Context context;
     List<UploadAttachment> attachmentList = new ArrayList<>();
 
@@ -44,6 +45,7 @@ public class UploadAttachmentInfoAdapter extends RecyclerView.Adapter<UploadAtta
     @Override
     public void onBindViewHolder(@NonNull UploadAttachmentViewHolder holder, int position) {
         UploadAttachment uploadAttachment = attachmentList.get(position);
+        if (onRemove != null) holder.itemView.setOnClickListener(v -> onRemove.accept(uploadAttachment));
         holder.uploadAttachmentNumber.setText(String.valueOf(position+1));
         holder.uploadAttachmentFilename.setText(uploadAttachment.fileName);
         holder.uploadAttachmentType.setText(String.valueOf(uploadAttachment.aid));

@@ -55,6 +55,7 @@ public class UploadAttachmentDialogFragment extends BottomSheetDialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
+        viewModel = new androidx.lifecycle.ViewModelProvider(requireActivity()).get(PostThreadViewModel.class);
         binding = DialogUploadAttachmentBinding.inflate(getLayoutInflater());
         View view = binding.getRoot();
 
@@ -141,6 +142,8 @@ public class UploadAttachmentDialogFragment extends BottomSheetDialogFragment {
         viewModel.getThreadPostParameterResultMutableLiveData().observe(this, new Observer<PostParameterResult>() {
             @Override
             public void onChanged(PostParameterResult postParameterResult) {
+                if (postParameterResult == null) return;
+                binding.uploadAttachmentChipGroup.removeAllViews();
                 PostParameterResult.UploadSize uploadSize = postParameterResult.permissionVariables.allowPerm.uploadSize;
                 List<String> allowableType = uploadSize.getAllowableFileSuffix();
                 // add to chip group
@@ -164,12 +167,14 @@ public class UploadAttachmentDialogFragment extends BottomSheetDialogFragment {
                 }
             }
         });
-        viewModel.uploadAttachmentListLiveData.observe(this, new Observer<List<UploadAttachment>>() {
-            @Override
-            public void onChanged(List<UploadAttachment> uploadAttachments) {
-                adapter.setAttachmentList(uploadAttachments);
-            }
-        });
+        adapter.onRemove = file -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setMessage(getString(R.string.remove_attachment, file.fileName))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    List<UploadAttachment> items = new ArrayList<>(viewModel.uploadAttachmentListLiveData.getValue());
+                    items.remove(file);
+                    viewModel.uploadAttachmentListLiveData.setValue(items);
+                }).show();
     }
 
     private String getSelectedFileType(){

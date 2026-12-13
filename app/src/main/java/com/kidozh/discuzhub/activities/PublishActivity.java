@@ -30,7 +30,6 @@ import android.widget.ImageView;
 import android.widget.Spinner;
 import android.widget.Toast;
 
-import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -41,11 +40,11 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.model.GlideUrl;
 import com.bumptech.glide.load.model.LazyHeaders;
 import com.bumptech.glide.request.RequestOptions;
-import com.google.common.io.ByteStreams;
 import com.kidozh.discuzhub.R;
 import com.kidozh.discuzhub.activities.ui.uploadAttachment.UploadAttachmentDialogFragment;
-import com.kidozh.discuzhub.database.UploadAttachmentDatabase;
-import com.kidozh.discuzhub.database.ThreadDraftDatabase;
+import com.kidozh.discuzhub.hub.EditorDrafts;
+import com.kidozh.discuzhub.hub.VoiceNote;
+
 import com.kidozh.discuzhub.databinding.ActivityBbsPostThreadBinding;
 import com.kidozh.discuzhub.databinding.ContentBbsPostThreadEditorBarBinding;
 import com.kidozh.discuzhub.dialogs.PostThreadConfirmDialogFragment;
@@ -127,7 +126,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
     String replyMessage = "";
     Post replyPost = null;
 
-    LiveData<List<UploadAttachment>> uploadAttachmentLiveData;
+
 
     ActivityBbsPostThreadBinding binding;
     ContentBbsPostThreadEditorBarBinding editorBarBinding;
@@ -141,6 +140,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
         postThreadViewModel = new ViewModelProvider(this).get(PostThreadViewModel.class);
         configureIntentData();
+        if (isFinishing()) return;
         configureToolbar();
         configureClient();
         bindViewModel();
@@ -158,6 +158,12 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
         configureInputHandler();
         configureEditTools();
         configureSyncDraft();
+        voice = new VoiceNote(this, editorBarBinding.voiceNote, postThreadViewModel.bbsThreadDraftMutableLiveData.getValue(), this::draftChanged);
+        if (!isAPostReply() && user != null && fid != null && fid.matches("[1-9][0-9]{0,8}")) {
+            poll = new com.kidozh.discuzhub.hub.PollEditor(this, editorBarBinding.pollOptions,
+                    new com.kidozh.discuzhub.hub.DiscuzApi(discuz, user.uid, client), Integer.parseInt(fid),
+                    postThreadViewModel.bbsThreadDraftMutableLiveData.getValue(), this::draftChanged);
+        }
         com.kidozh.discuzhub.hub.PostInteractionsKt.enableMentions(this, binding.bbsPostThreadMessage);
 
 
@@ -182,24 +188,33 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
         // check if it comes from draft box
         ThreadDraft threadDraft = (ThreadDraft) intent.getSerializableExtra(ConstUtils.PASS_THREAD_DRAFT_KEY);
-        postThreadViewModel.bbsThreadDraftMutableLiveData.setValue(threadDraft);
+        ThreadDraft retained = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
+        if (retained != null) threadDraft = retained;
+        if (threadDraft != null) {
+            if (threadDraft.belongBBSId != discuz.getId() ||
+                    (threadDraft.ownerUid != null && threadDraft.ownerUid != (user == null ? 0 : user.uid))) {
+                finish();
+                return;
+            }
+            postThreadViewModel.bbsThreadDraftMutableLiveData.setValue(threadDraft);
+            if (retained == null) postThreadViewModel.uploadAttachmentListLiveData.setValue(EditorDrafts.files(threadDraft));
+            String category = EditorDrafts.category(threadDraft);
+            if (category != null && threadCategoryMapper.isEmpty()) threadCategoryMapper.put(category, threadDraft.typeName);
+        }
         URLUtils.setBBS(discuz);
         // check the type
         postType = intent.getIntExtra(ConstUtils.PASS_POST_TYPE,0);
         replyMessage = intent.getStringExtra(ConstUtils.PASS_POST_MESSAGE);
         replyPost = (Post) intent.getSerializableExtra(ConstUtils.PASS_REPLY_POST);
         tid = intent.getIntExtra("tid",-1);
-        if(isAPostReply() && tid == -1){
-            finishAfterTransition();
+        if(isAPostReply() && tid <= 0){
+            finish();
+            return;
         }
 
         if(threadDraft!=null){
             binding.bbsPostThreadSubjectEditText.setText(threadDraft.subject);
             binding.bbsPostThreadMessage.setText(threadDraft.content);
-            if(binding.bbsPostThreadCateSpinner.getSelectedItem()!=null){
-                binding.bbsPostThreadCateSpinner.setSelection(Integer.parseInt(threadDraft.typeid));
-            }
-
         }
         else if(replyMessage !=null){
             binding.bbsPostThreadMessage.setText(replyMessage);
@@ -229,30 +244,18 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                 if(postParameterResult !=null && user != null && postParameterResult.permissionVariables.getMember_uid() == user.uid){
                     bbsPersonInfo = postParameterResult.permissionVariables.getUserBriefInfo();
                     formHash = postParameterResult.permissionVariables.formHash;
+                    voice.update(postParameterResult.permissionVariables.allowPerm);
                     uploadHash = postParameterResult.permissionVariables.allowPerm.uploadHash;
                     editorBarBinding.actionInsertPhoto.setVisibility(View.VISIBLE);
                     editorBarBinding.actionUploadAttachment.setVisibility(View.VISIBLE);
                 }
                 else {
+                    formHash = null;
+                    voice.update(null);
                     editorBarBinding.actionInsertPhoto.setVisibility(View.GONE);
                     editorBarBinding.actionUploadAttachment.setVisibility(View.GONE);
                 }
 
-            }
-        });
-
-        postThreadViewModel.allowPermissionMutableLiveData.observe(this, new Observer<PostParameterResult.AllowPermission>() {
-            @Override
-            public void onChanged(PostParameterResult.AllowPermission allowPermission) {
-                if(allowPermission !=null){
-                    uploadHash = allowPermission.uploadHash;
-                    editorBarBinding.actionInsertPhoto.setVisibility(View.VISIBLE);
-                }
-                else {
-
-                    editorBarBinding.actionInsertPhoto.setVisibility(View.GONE);
-                    // Toasty.error(getApplication(),getString(R.string.bbs_post_thread_cannot_upload_picture),Toast.LENGTH_SHORT).show();
-                }
             }
         });
 
@@ -368,22 +371,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             }
         });
 
-        ThreadDraft draft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
-        if(draft!=null){
-            uploadAttachmentLiveData = UploadAttachmentDatabase.getInstance(this).getUploadAttachmentDao().getAllUploadAttachmentFromDraft(draft.getId());
-            uploadAttachmentLiveData.observe(this, new Observer<List<UploadAttachment>>() {
-                @Override
-                public void onChanged(List<UploadAttachment> uploadAttachments) {
-                    ThreadDraft draft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
-                    if(draft!=null){
-                        draft.uploadAttachmentList = uploadAttachments;
-                        postThreadViewModel.bbsThreadDraftMutableLiveData.postValue(draft);
-                    }
-                }
-            });
-        }
-
-
     }
 
     private void configureInputHandler(){
@@ -493,98 +480,81 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
     }
 
-    private void configureSyncDraft(){
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+    private VoiceNote voice;
+    private com.kidozh.discuzhub.hub.PollEditor poll;
+    private boolean autoSave, dirty, sent;
+    private final Runnable pendingSave = () -> saveDraft(false);
 
-        boolean autoPostBackup = prefs.getBoolean(getString(R.string.preference_key_auto_post_backup),true);
-        if(isAPostReply()){
-            autoPostBackup = false;
+    private void configureSyncDraft() {
+        autoSave = PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean(getString(R.string.preference_key_auto_post_backup), true);
+        if (postThreadViewModel.bbsThreadDraftMutableLiveData.getValue() == null) {
+            ThreadDraft initial = new ThreadDraft("", "", new Date(), discuz.getId(), fid, forumName, "0", "", "");
+            initial.replyTid = isAPostReply() ? tid : null;
+            postThreadViewModel.bbsThreadDraftMutableLiveData.setValue(initial);
         }
-        ThreadDraft threadDraft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
-        // create an initial backup
-        if(threadDraft == null && !isAPostReply()){
-            if(binding.bbsPostThreadCateSpinner.getSelectedItem()!=null){
-
-                threadDraft = new ThreadDraft(binding.bbsPostThreadSubjectEditText.getText().toString(),
-                        binding.bbsPostThreadMessage.getText().toString(),
-                        new Date(),
-                        discuz.getId(),
-                        fid,
-                        forumName,
-                        String.valueOf(binding.bbsPostThreadCateSpinner.getSelectedItemPosition()),
-                        binding.bbsPostThreadCateSpinner.getSelectedItem().toString(),
-                        ""
-                );
-                postThreadViewModel.bbsThreadDraftMutableLiveData.setValue(threadDraft);
-                // need to create an id for attachment attach
-                new addThreadDraftTask(this,threadDraft).execute();
-
-            }
-            else {
-                threadDraft = new ThreadDraft(binding.bbsPostThreadSubjectEditText.getText().toString(),
-                        binding.bbsPostThreadMessage.getText().toString(),
-                        new Date(),
-                        discuz.getId(),
-                        fid,
-                        forumName,
-                        "0",
-                        "",
-                        ""
-                );
-                postThreadViewModel.bbsThreadDraftMutableLiveData.setValue(threadDraft);
-            }
-        }
-
-
-        Activity activity = this;
-
-
-        if(autoPostBackup){
-            binding.bbsPostThreadBackupInfoTextview.setText(R.string.bbs_thread_auto_backup_start);
-            TextWatcher textWatcher = new TextWatcher() {
-                @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-
-                }
-
-                @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {
-
-                }
-
-                @Override
-                public void afterTextChanged(Editable s) {
-                    ThreadDraft threadDraft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
-                    threadDraft.subject = binding.bbsPostThreadSubjectEditText.getText().toString();
-                    threadDraft.content = binding.bbsPostThreadMessage.getText().toString();
-                    threadDraft.lastUpdateAt = new Date();
-
-                    if(binding.bbsPostThreadCateSpinner.getSelectedItem()!=null){
-                        threadDraft.typeid = String.valueOf(binding.bbsPostThreadCateSpinner.getSelectedItemPosition());
-                        threadDraft.typeName = binding.bbsPostThreadCateSpinner.getSelectedItem().toString();
-                    }
-
-                    // update or add one
-                    if(TextUtils.isEmpty(binding.bbsPostThreadSubjectEditText.getText().toString().trim())
-                            && TextUtils.isEmpty(binding.bbsPostThreadMessage.getText().toString().trim())){
-
-                    }
-                    else {
-                        new addThreadDraftTask(activity,threadDraft).execute();
-                    }
-                    postThreadViewModel.bbsThreadDraftMutableLiveData.postValue(threadDraft);
-
-
-                }
-            };
-
-            binding.bbsPostThreadMessage.addTextChangedListener(textWatcher);
-            binding.bbsPostThreadSubjectEditText.addTextChangedListener(textWatcher);
-        }
+        if (autoSave) binding.bbsPostThreadBackupInfoTextview.setText(R.string.bbs_thread_auto_backup_start);
         else {
             binding.bbsPostThreadBackupInfoTextview.setVisibility(View.GONE);
             binding.bbsPostThreadBackupIcon.setVisibility(View.GONE);
         }
+        TextWatcher changes = new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void afterTextChanged(Editable text) { draftChanged(); }
+        };
+        binding.bbsPostThreadMessage.addTextChangedListener(changes);
+        binding.bbsPostThreadSubjectEditText.addTextChangedListener(changes);
+        List<UploadAttachment> initialFiles = postThreadViewModel.uploadAttachmentListLiveData.getValue();
+        postThreadViewModel.uploadAttachmentListLiveData.observe(this, files -> {
+            if (files != initialFiles) draftChanged();
+        });
+        if (!TextUtils.isEmpty(replyMessage)) draftChanged();
+    }
+
+    private void draftChanged() {
+        dirty = true;
+        binding.getRoot().removeCallbacks(pendingSave);
+        if (autoSave && !sent) binding.getRoot().postDelayed(pendingSave, 650);
+    }
+
+    private ThreadDraft readEditor() {
+        ThreadDraft draft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
+        draft.ownerUid = user == null ? 0 : user.uid;
+        draft.subject = binding.bbsPostThreadSubjectEditText.getText().toString();
+        draft.content = binding.bbsPostThreadMessage.getText().toString();
+        draft.lastUpdateAt = new Date();
+        String typeId = null;
+        int position = binding.bbsPostThreadCateSpinner.getSelectedItemPosition();
+        if (!isAPostReply() && position >= 0 && position < threadCategoryMapper.size()) {
+            typeId = new ArrayList<>(threadCategoryMapper.keySet()).get(position);
+            draft.typeid = String.valueOf(position);
+            draft.typeName = threadCategoryMapper.get(typeId);
+        }
+        draft.editorData = EditorDrafts.encode(replyPost, postThreadViewModel.uploadAttachmentListLiveData.getValue(), typeId);
+        if (poll != null) draft.editorData = poll.store(draft.editorData);
+        return draft;
+    }
+
+    private void saveDraft(boolean explicit) {
+        binding.getRoot().removeCallbacks(pendingSave);
+        if (sent) return;
+        ThreadDraft draft = readEditor();
+        dirty = false;
+        if (!explicit && draft.getId() == 0 && !draft.editorData.contains("\"poll\"") && draft.subject.trim().isEmpty() && draft.content.trim().isEmpty()
+                && draft.voiceClip == null && postThreadViewModel.uploadAttachmentListLiveData.getValue().isEmpty()) return;
+        String stamp = getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM, Locale.getDefault()).format(draft.lastUpdateAt);
+        EditorDrafts.save(this, draft, ok -> {
+            if (!ok) dirty = true;
+            String info = ok ? getString(R.string.bbs_thread_auto_backup_updated_time_template, stamp) : getString(R.string.draft_failed);
+            binding.bbsPostThreadBackupInfoTextview.setText(info);
+            if (explicit || !ok) Toast.makeText(this, info, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    @Override protected void onPause() {
+        if (autoSave && dirty && !sent) saveDraft(false);
+        super.onPause();
     }
 
     @Override
@@ -592,6 +562,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
         ThreadDraft threadDraft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
         if(threadDraft !=null){
             threadDraft.password = password;
+            draftChanged();
             postThreadViewModel.bbsThreadDraftMutableLiveData.postValue(threadDraft);
         }
         else {
@@ -612,46 +583,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
         handleInsert("[url="+link+"][/url]");
     }
 
-
-    public class addThreadDraftTask extends AsyncTask<Void, Void, Void> {
-        private ThreadDraft insertThreadDraft;
-        private Context context;
-        private Boolean saveThenFinish = false;
-        public addThreadDraftTask(Context context, ThreadDraft threadDraft ){
-            this.insertThreadDraft = threadDraft;
-            this.context = context;
-        }
-        public addThreadDraftTask(Context context, ThreadDraft threadDraft, Boolean saveThenFinish){
-            this.insertThreadDraft = threadDraft;
-            this.context = context;
-            this.saveThenFinish = saveThenFinish;
-        }
-        @Override
-        protected Void doInBackground(Void... voids) {
-            long inserted = ThreadDraftDatabase
-                    .getInstance(context)
-                    .getbbsThreadDraftDao().insert(insertThreadDraft);
-            insertThreadDraft.setId( (int) inserted);
-
-            return null;
-        }
-
-        @Override
-        protected void onPostExecute(Void aVoid) {
-            super.onPostExecute(aVoid);
-            postThreadViewModel.bbsThreadDraftMutableLiveData.postValue(insertThreadDraft);
-            ThreadDraft threadDraft = insertThreadDraft;
-            DateFormat df = getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM, Locale.getDefault());
-            binding.bbsPostThreadBackupInfoTextview.setText(getString(R.string.bbs_thread_auto_backup_updated_time_template,
-                    df.format(threadDraft.lastUpdateAt)
-            ));
-            if(saveThenFinish){
-                Toasty.success(context,getString(R.string.bbs_thread_auto_backup_updated_time_template,
-                        df.format(threadDraft.lastUpdateAt)),Toast.LENGTH_SHORT).show();
-                //finishAfterTransition();
-            }
-        }
-    }
 
     private void configureEditTools(){
         myColorPicker = new bbsColorPicker(this);
@@ -802,36 +733,13 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             }
         }
         else if(resultCode == Activity.RESULT_OK && requestCode == ConstUtils.REQUEST_CODE_UPLOAD_ATTACHMENT){
-            // upload an attachments
-            Uri uri = data.getData();
-            if(uri !=null){
-                try {
-                    String path = uri.getPath();
-                    String filename = path.substring(path.lastIndexOf("/") + 1, path.length());
-                    InputStream inputStream = getContentResolver().openInputStream(uri);
-                    if(inputStream!=null){
-                        byte[] fileBytes = ByteStreams.toByteArray(inputStream);
-                        uploadAttachment(fileBytes,filename);
-                    }
-                    else {
-                    }
-
-
-
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-
+            if (data != null && data.getData() != null) {
+                PostParameterResult params = postThreadViewModel.getThreadPostParameterResultMutableLiveData().getValue();
+                if (params != null && user != null && params.permissionVariables.getMember_uid() == user.uid)
+                    com.kidozh.discuzhub.hub.EditorUpload.attach(postThreadViewModel, client,
+                            URLUtils.getSWFUploadAttachmentUrl(discuz, fid), user.uid, uploadHash, data.getData());
             }
-            else {
-                VibrateUtils.vibrateForNotice(this);
-                Toasty.info(this,getString(R.string.can_not_find_a_file),Toast.LENGTH_SHORT).show();
-            }
-
-
         }
-
-
     }
 
     private void uploadImage(Bitmap bitmap) {
@@ -841,93 +749,6 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
 
     private Bitmap returnBitmap = null;
-
-    private void uploadAttachment(byte[] fileData, String filename){
-        postThreadViewModel.isUploadingAttachmentLiveData.postValue(true);
-
-        PostParameterResult postParameterResult = postThreadViewModel.threadPostParameterResultMutableLiveData.getValue();
-        if(postParameterResult == null){
-            return;
-        }
-        String uploadHash = postParameterResult.permissionVariables.allowPerm.uploadHash;
-
-        RequestBody fileBody = RequestBody.create(MediaType.parse("multipart/form-data"), fileData);
-
-        MultipartBody multipartBody = new MultipartBody.Builder()
-                .setType(MultipartBody.FORM)
-                .addFormDataPart("Filedata",filename,fileBody)
-                .addFormDataPart("uid",String.valueOf(bbsPersonInfo.uid))
-                .addFormDataPart("hash",uploadHash)
-                .build();
-        Request request = new Request.Builder()
-                .url(URLUtils.getSWFUploadAttachmentUrl(discuz, fid))
-                .post(multipartBody)
-                .build();
-        Context context = this;
-        client.newCall(request).enqueue(new Callback() {
-            @Override
-            public void onFailure(Call call, IOException e) {
-                postThreadViewModel.isUploadingAttachmentLiveData.postValue(false);
-            }
-
-            @Override
-            public void onResponse(Call call, Response response) throws IOException {
-                if(response.isSuccessful() && response.body() !=null){
-                    String s = response.body().string();
-                    try{
-                        int resCode = Integer.parseInt(s);
-                        if(resCode >= 0){
-                            // need to add to viewModel
-                            ThreadDraft draft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
-                            UploadAttachment uploadAttachment = new UploadAttachment(resCode,filename);
-                            if(draft!=null){
-                                uploadAttachment.setEmpId(draft.getId());
-                            }
-                            else {
-                                uploadAttachment.setEmpId(1);
-                            }
-
-                            List<UploadAttachment> uploadAttachmentList = postThreadViewModel.uploadAttachmentListLiveData.getValue();
-                            uploadAttachmentList.add(uploadAttachment);
-                            postThreadViewModel.uploadAttachmentListLiveData.postValue(uploadAttachmentList);
-                            // need to save to database
-                            // save it to database
-                            final Runnable r = new Runnable() {
-                                @Override
-                                public void run() {
-                                    UploadAttachmentDatabase.getInstance(context).getUploadAttachmentDao().insertUploadAttachment(uploadAttachment);
-                                }
-                            };
-
-                        }
-                        else {
-                            VibrateUtils.vibrateForError(getApplication());
-                            int errorCode = - resCode;
-
-                            if(errorCode>11){
-                                postThreadViewModel.uploadAttachmentErrorStringLiveData.postValue(getString(R.string.bbs_thread_upload_files_failed));
-                            }
-                            else {
-                                int errorStringRes = getResources().getIdentifier("upload_attachment_error_"+errorCode,"string",getPackageName());
-                                String errorString = getString(errorStringRes);
-                                postThreadViewModel.uploadAttachmentErrorStringLiveData.postValue(errorString);
-
-                            }
-                        }
-                    }
-                    catch (Exception e){
-                        e.printStackTrace();
-                    }
-
-
-                }
-                postThreadViewModel.isUploadingAttachmentLiveData.postValue(false);
-            }
-        });
-
-    }
-
-
 
     private class uploadImageTask extends AsyncTask<Bitmap, String, String> {
         Context context;
@@ -1111,22 +932,33 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
     private boolean submitting;
     private boolean receiveReplies = true;
 
+    private void setEditing(boolean enabled) {
+        binding.bbsPostThreadSubjectEditText.setEnabled(enabled);
+        binding.bbsPostThreadMessage.setEnabled(enabled);
+        binding.bbsPostThreadCateSpinner.setEnabled(enabled);
+        for (int i = 0; i < editorBarBinding.bbsPostThreadEditBarLinearLayout.getChildCount(); i++) {
+            editorBarBinding.bbsPostThreadEditBarLinearLayout.getChildAt(i).setEnabled(enabled);
+        }
+    }
+
     private void submitOnce() {
         if (submitting) return;
         PostParameterResult params = postThreadViewModel.getThreadPostParameterResultMutableLiveData().getValue();
-        if (params != null) {
-            PostParameterResult.AllowPermission permissions = params.permissionVariables.allowPerm;
-            Boolean allowed = isAPostReply() ? permissions.getAllowReply() : permissions.getAllowPost();
-            if (Boolean.FALSE.equals(allowed) || user == null || params.permissionVariables.getMember_uid() != user.uid) {
-                boolean zh = "zh".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
-                Toasty.warning(this, zh ? "请检查当前账号和版块发帖权限" : "Check your account and posting permissions", Toast.LENGTH_LONG).show();
-                return;
-            }
+        if (params == null) return;
+        PostParameterResult.AllowPermission permissions = params.permissionVariables.allowPerm;
+        Boolean allowed = isAPostReply() ? permissions.getAllowReply() : permissions.getAllowPost();
+        if (Boolean.FALSE.equals(allowed) || user == null || params.permissionVariables.getMember_uid() != user.uid) {
+            boolean zh = "zh".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+            Toasty.warning(this, zh ? "请检查当前账号和版块发帖权限" : "Check your account and posting permissions", Toast.LENGTH_LONG).show();
+            return;
         }
         SecureInfoResult verification = postThreadViewModel.getSecureInfoResultMutableLiveData().getValue();
         com.kidozh.discuzhub.hub.SecurityAnswer.prompt(this, verification, answer -> {
             if (submitting || verification != postThreadViewModel.getSecureInfoResultMutableLiveData().getValue()) return;
+            if (params != postThreadViewModel.getThreadPostParameterResultMutableLiveData().getValue()) return;
             submitting = true;
+            if (autoSave) saveDraft(false);
+            setEditing(false);
             new publishThreadTask(answer).execute();
         });
     }
@@ -1137,7 +969,9 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
         publishThreadTask(com.kidozh.discuzhub.hub.SecurityAnswer challenge) {
             this.challenge = challenge;
         }
-        String publishThreadApiUrl;
+        private byte[] voiceClip;
+        private PostParameterResult.AllowPermission settings;
+        private boolean voiceFailed, pollFailed;
         Request request;
 
         @Override
@@ -1153,9 +987,11 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             String message = binding.bbsPostThreadMessage.getText().toString();
 
             FormBody.Builder formBody = new FormBody.Builder();
-            List<String> aids = handler.getImagesAids();
+            List<String> aids = com.kidozh.discuzhub.hub.EditorUpload.imageIds(message);
             // check password
             ThreadDraft threadDraft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
+            voiceClip = threadDraft.voiceClip;
+            settings = postThreadViewModel.getThreadPostParameterResultMutableLiveData().getValue().permissionVariables.allowPerm;
             String password;
             if(threadDraft == null){
                 password = "";
@@ -1344,6 +1180,23 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
         @Override
         protected String doInBackground(Void... voids) {
+            if (poll != null) {
+                try {
+                    request = poll.attach(request);
+                } catch (Exception e) {
+                    pollFailed = true;
+                    return null;
+                }
+            }
+            if (voiceClip != null) {
+                try {
+                    request = VoiceNote.attach(request, client, URLUtils.getSWFUploadAttachmentUrl(discuz, fid),
+                            user.uid, settings, voiceClip);
+                } catch (Exception e) {
+                    voiceFailed = true;
+                    return null;
+                }
+            }
             try (Response response = client.newCall(request).execute()) {
                 return response.isSuccessful() && response.body() != null ? response.body().string() : null;
             }
@@ -1355,39 +1208,29 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
         @Override
         protected void onPostExecute(String s) {
+            setEditing(true);
             submitting = false;
             super.onPostExecute(s);
-            // auto backup ?
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getApplicationContext()) ;
-            boolean autoPostBackup = prefs.getBoolean(getString(R.string.preference_key_send_post_backup),true);
-            ThreadDraft threadDraft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
-            if(autoPostBackup && !isAPostReply() && threadDraft != null){
-                new addThreadDraftTask(getApplicationContext(),threadDraft).execute();
-            }
-
-            String message = bbsParseUtils.parsePostThreadInfo(s);
+            String message = s == null ? null : bbsParseUtils.parsePostThreadInfo(s);
             if(message == null){
-                message = getString(R.string.not_known);
+                message = getString(pollFailed ? R.string.poll_unavailable : voiceFailed ? R.string.voice_failed : R.string.not_known);
             }
 
 
-            if(!isAPostReply() && bbsParseUtils.isPostThreadSuccessful(s)){
+            boolean success = s != null && (isAPostReply() ? bbsParseUtils.isPostReplySuccessful(s) : bbsParseUtils.isPostThreadSuccessful(s));
+            if (success) {
+                binding.getRoot().removeCallbacks(pendingSave);
+                boolean keep = !isAPostReply() && PreferenceManager.getDefaultSharedPreferences(getApplicationContext())
+                        .getBoolean(getString(R.string.preference_key_send_post_backup), true);
+                if (keep) saveDraft(false);
+                else EditorDrafts.remove(PublishActivity.this, postThreadViewModel.bbsThreadDraftMutableLiveData.getValue());
+                sent = true;
                 Toasty.success(getApplicationContext(),message,Toast.LENGTH_LONG).show();
                 finishAfterTransition();
-            }
-            else if(isAPostReply() && bbsParseUtils.isPostReplySuccessful(s)){
-                Toasty.success(getApplicationContext(),message,Toast.LENGTH_LONG).show();
-                finishAfterTransition();
-            }
-            else {
+            } else {
+                saveDraft(false);
                 Toasty.error(getApplicationContext(),message,Toast.LENGTH_SHORT).show();
-                if(!autoPostBackup && !isAPostReply() && threadDraft != null){
-                    new addThreadDraftTask(getApplicationContext(),threadDraft).execute();
-                }
-
             }
-
-
         }
     }
 
@@ -1398,6 +1241,12 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             return true;
         }
         else if(id == R.id.bbs_toolbar_send_item){
+            if (submitting || sent) return true;
+            if (Boolean.TRUE.equals(postThreadViewModel.isUploadingAttachmentLiveData.getValue())) {
+                Toast.makeText(this, R.string.upload_wait, Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            readEditor();
             if(needCaptcha() && TextUtils.isEmpty(binding.bbsPostCaptchaEditText.getText())){
                 Toasty.warning(getApplicationContext(),getString(R.string.captcha_required),Toast.LENGTH_SHORT).show();
                 return true;
@@ -1422,15 +1271,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             return true;
         }
         else if(id == R.id.bbs_post_thread_toolbar_save_draft){
-            if(!isAPostReply()){
-                ThreadDraft threadDraft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
-                addThreadDraftTask task = new addThreadDraftTask(this,threadDraft,true);
-                task.execute();
-            }
-            else {
-                Toasty.info(getApplicationContext(),getString(R.string.bbs_save_draft_not_support_when_replying),Toast.LENGTH_LONG).show();
-            }
-
+            saveDraft(true);
             return true;
         }
         else {

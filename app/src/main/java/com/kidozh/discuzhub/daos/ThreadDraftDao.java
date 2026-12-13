@@ -15,11 +15,17 @@ import java.util.List;
 @Dao
 public interface ThreadDraftDao {
 
-    @Query("SELECT * FROM ThreadDraft")
-    LiveData<List<ThreadDraft>> getAllThreadDraft();
+    // Keep audio out of the observable list. Read it only when opening or undoing a deletion.
+    @Query("SELECT id, subject, content, lastUpdateAt, belongBBSId, fid, forumName, typeid, typeName, " +
+           "apiString, password, freeMessage, ownerUid, replyTid, editorData, NULL AS voiceClip " +
+           "FROM ThreadDraft WHERE belongBBSId=:site AND (ownerUid=:uid OR ownerUid IS NULL) ORDER BY lastUpdateAt DESC")
+    LiveData<List<ThreadDraft>> forAccount(int site, int uid);
 
-    @Query("SELECT * FROM ThreadDraft WHERE belongBBSId=:bbsid ORDER BY lastUpdateAt DESC")
-    LiveData<List<ThreadDraft>> getAllThreadDraftByBBSId(int bbsid);
+    @Query("SELECT * FROM ThreadDraft WHERE id=:id AND belongBBSId=:site AND (ownerUid=:uid OR ownerUid IS NULL)")
+    ThreadDraft find(int site, int uid, int id);
+
+    @Query("DELETE FROM ThreadDraft WHERE belongBBSId=:site AND ownerUid=:uid")
+    void clearAccount(int site, int uid);
 
     @Query("SELECT COUNT(id) FROM ThreadDraft")
     LiveData<Integer> getDraftNumber();

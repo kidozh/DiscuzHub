@@ -49,7 +49,7 @@ class ThreadDraftActivity : BaseStatusActivity(), onRecyclerviewSwiped {
     private fun configureActionBar() {
         setSupportActionBar(binding!!.toolbar)
         binding!!.toolbar.title = getString(R.string.bbs_draft_box)
-        binding!!.toolbar.subtitle = discuz!!.site_name
+        binding!!.toolbar.subtitle = listOfNotNull(discuz!!.site_name, user?.username).joinToString(" · ")
         supportActionBar!!.setDisplayHomeAsUpEnabled(true)
     }
 
@@ -61,7 +61,7 @@ class ThreadDraftActivity : BaseStatusActivity(), onRecyclerviewSwiped {
             getAnimatedAdapter(this, threadDraftAdapter!!)
         listLiveData = ThreadDraftDatabase.getInstance(this)
             .getbbsThreadDraftDao()
-            .getAllThreadDraftByBBSId(discuz!!.id)
+            .forAccount(discuz!!.id, user?.uid ?: 0)
         listLiveData.observe(this, { ThreadDrafts ->
             if (ThreadDrafts != null && ThreadDrafts.isNotEmpty()) {
                 threadDraftAdapter!!.threadDraftList = ThreadDrafts
@@ -108,7 +108,7 @@ class ThreadDraftActivity : BaseStatusActivity(), onRecyclerviewSwiped {
         } else {
             val alertDialogs = MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.bbs_delete_all_draft))
-                .setMessage(getString(R.string.bbs_delete_all_drafts_alert, discuz!!.site_name))
+                .setMessage(getString(R.string.clear_account_drafts, binding!!.toolbar.subtitle))
                 .setNegativeButton(getString(android.R.string.cancel)) { _, _ -> }
                 .setPositiveButton(getString(android.R.string.ok)) { _, _ ->
                     deleteAllThreadDraft()
@@ -137,18 +137,17 @@ class ThreadDraftActivity : BaseStatusActivity(), onRecyclerviewSwiped {
         Thread{
             ThreadDraftDatabase
                 .getInstance(this)
-                .getbbsThreadDraftDao().deleteAllForumInformation(discuz!!.id)
+                .getbbsThreadDraftDao().clearAccount(discuz!!.id, user?.uid ?: 0)
         }.start()
     }
 
     private fun deleteThreadDraft(threadDraft: ThreadDraft){
         Thread{
-            ThreadDraftDatabase
-                .getInstance(this)
-                .getbbsThreadDraftDao().delete(threadDraft)
+            val dao = ThreadDraftDatabase.getInstance(applicationContext).getbbsThreadDraftDao()
+            val full = dao.find(discuz!!.id, user?.uid ?: 0, threadDraft.id) ?: return@Thread
+            dao.delete(full)
+            runOnUiThread { if (!isDestroyed) showUndoSnackbar(full) }
         }.start()
-
-        showUndoSnackbar(threadDraft)
     }
 
     private fun showUndoSnackbar(threadDraft: ThreadDraft) {

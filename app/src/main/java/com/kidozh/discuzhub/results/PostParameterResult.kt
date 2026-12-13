@@ -61,6 +61,9 @@ class PostParameterResult : BaseResult() {
         @JsonFormat(shape = JsonFormat.Shape.STRING)
         var mp3 = 0
 
+        @JsonProperty("m4a")
+        var m4a = 0
+
         @JsonIgnoreProperties(ignoreUnknown = true)
         @JsonFormat(shape = JsonFormat.Shape.STRING)
         var txt = 0
@@ -97,9 +100,9 @@ class PostParameterResult : BaseResult() {
 
     class RemainedAttachment {
         @JsonFormat(shape = JsonFormat.Shape.STRING)
-        var size = 0
+        var size: Long? = null
 
         @JsonFormat(shape = JsonFormat.Shape.STRING)
-        var count = 0
+        var count: Int? = null
     }
 }

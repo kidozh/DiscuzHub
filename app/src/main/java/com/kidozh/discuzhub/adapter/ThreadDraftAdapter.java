@@ -65,7 +65,7 @@ public class ThreadDraftAdapter extends RecyclerView.Adapter<ThreadDraftAdapter.
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ThreadDraft threadDraft = threadDraftList.get(position);
-        if(threadDraft.typeName.isEmpty()){
+        if(android.text.TextUtils.isEmpty(threadDraft.typeName)){
             holder.bbsThreadDraftType.setVisibility(View.GONE);
         }
         else {
@@ -74,27 +74,25 @@ public class ThreadDraftAdapter extends RecyclerView.Adapter<ThreadDraftAdapter.
         }
         holder.bbsThreadDraftMessage.setText(threadDraft.content);
         holder.bbsThreadDraftType.setText(threadDraft.typeName);
-        if(threadDraft.subject.isEmpty()){
+        if (threadDraft.replyTid != null) {
+            holder.bbsThreadDraftSubject.setText(context.getString(R.string.draft_reply_to, threadDraft.replyTid));
+        } else if(android.text.TextUtils.isEmpty(threadDraft.subject)){
             holder.bbsThreadDraftSubject.setText(R.string.bbs_not_set);
         }
         else {
             holder.bbsThreadDraftSubject.setText(threadDraft.subject);
         }
 
-        holder.bbsThreadDraftForum.setText(threadDraft.forumName);
-        holder.bbsThreadDraftUpdateTime.setText(TimeDisplayUtils.getLocalePastTimeString(context,threadDraft.lastUpdateAt));
+        holder.bbsThreadDraftForum.setText(threadDraft.ownerUid == null
+                ? context.getString(R.string.draft_without_account, threadDraft.forumName == null ? "" : threadDraft.forumName)
+                : threadDraft.forumName);
+        holder.bbsThreadDraftUpdateTime.setText(threadDraft.lastUpdateAt == null ? "" : TimeDisplayUtils.getLocalePastTimeString(context,threadDraft.lastUpdateAt));
         holder.bbsThreadCardView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(context, PublishActivity.class);
-                intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, bbsInfo);
-                intent.putExtra(ConstUtils.PASS_BBS_USER_KEY,userBriefInfo);
-                intent.putExtra(ConstUtils.PASS_THREAD_DRAFT_KEY,threadDraft);
-                intent.putExtra("fid",threadDraft.fid);
-                intent.putExtra("fid_name",threadDraft.forumName);
-                intent.putExtra(ConstUtils.PASS_POST_TYPE, ConstUtils.TYPE_POST_DRAFT);
+                com.kidozh.discuzhub.hub.EditorDrafts.open(
+                        (androidx.appcompat.app.AppCompatActivity) context, bbsInfo, userBriefInfo, threadDraft.getId());
                 VibrateUtils.vibrateForClick(context);
-                context.startActivity(intent);
             }
         });
         if(threadDraft.password == null || threadDraft.password.length() == 0){

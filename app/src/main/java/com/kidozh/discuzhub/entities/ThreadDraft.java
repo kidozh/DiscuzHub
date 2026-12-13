@@ -8,17 +8,19 @@ import androidx.room.TypeConverters;
 import com.kidozh.discuzhub.utilities.DateConverter;
 
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 
 @Entity
 @TypeConverters(DateConverter.class)
 public class ThreadDraft implements Serializable {
     @PrimaryKey(autoGenerate = true)
-    private int id;
+    private volatile int id;
 
     public String subject,content;
+    // NULL identifies pre-account drafts. New guest drafts use uid 0.
+    public Integer ownerUid, replyTid;
+    public String editorData;
+    public byte[] voiceClip;
 
     public Date lastUpdateAt;
     public int belongBBSId;
@@ -32,9 +34,6 @@ public class ThreadDraft implements Serializable {
     public void setId(int id) {
         this.id = id;
     }
-
-    @Ignore
-    public List<UploadAttachment> uploadAttachmentList = new ArrayList<>();
 
     @Ignore
     public ThreadDraft(String subject, String content, Date lastUpdateAt, int belongBBSId, String fid, String forumName, String typeid, String typeName, String apiString) {

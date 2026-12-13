@@ -12,7 +12,7 @@ import com.kidozh.discuzhub.entities.ThreadDraft;
 import com.kidozh.discuzhub.utilities.DateConverter;
 
 
-@Database(entities = {ThreadDraft.class},version = 4, exportSchema = true)
+@Database(entities = {ThreadDraft.class},version = 5, exportSchema = true)
 @TypeConverters(DateConverter.class)
 public abstract class ThreadDraftDatabase extends RoomDatabase {
     private static final String DB_NAME = "bbsThreadDraftDatabase.db";

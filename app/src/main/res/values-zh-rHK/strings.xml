@@ -497,7 +497,6 @@
     <string name="reply_post_title">向%1$s回复消息，pid為%2$d</string>
     <string name="bbs_reply_notice_author_string">[quote][size=2][url=%1$s][color=#999999]%2$s 發表於%3$s[/color][/url][/ size]\n %4$s[/quote]</string>
     <string name="bbs_reply_thread">回復一個帖子</string>
-    <string name="bbs_save_draft_not_support_when_replying">目前還無法將回复某個帖子的內容存儲到數據庫之中，我們會在未來版本中支持這個功能。 </string>
     <string name="reply_password_not_set">在回复時，您無法設置密碼。 </string>
     <string name="preference_title_outlink_warn">外鏈跳轉提醒</string>
     <string name="outlink_warn_title">你正要訪問外鏈</string>

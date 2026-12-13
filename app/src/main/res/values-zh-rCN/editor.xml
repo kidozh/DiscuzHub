@@ -1,0 +1,20 @@
+<resources>
+    <string name="save_local_draft">保存草稿</string>
+    <string name="draft_reply_to">回复主题 #%1$d</string>
+    <string name="draft_without_account">%1$s · 旧版未区分账号</string>
+    <string name="clear_account_drafts">清空 %1$s 的本地草稿？旧版未区分账号的草稿会保留。</string>
+    <string name="draft_failed">草稿保存失败</string>
+    <string name="draft_unavailable">当前账号无法读取此草稿。</string>
+    <string name="voice_action">语音</string>
+    <string name="voice_record">录音（最长 %1$d 秒）</string>
+    <string name="voice_stop">停止录音</string>
+    <string name="voice_play">试听语音</string>
+    <string name="voice_remove">删除录音</string>
+    <string name="voice_unavailable">录音不可用，请检查麦克风权限及论坛上传限制。</string>
+    <string name="voice_failed">语音上传失败，已保留草稿。</string>
+    <string name="voice_message">语音消息</string>
+    <string name="upload_wait">请等待附件上传完成</string>
+    <string name="remove_attachment">移除 %1$s？</string>
+    <string name="poll_title">投票</string>
+    <string name="poll_unavailable">无法核对论坛的投票设置，请检查账号、投票选项和图片。</string>
+</resources>

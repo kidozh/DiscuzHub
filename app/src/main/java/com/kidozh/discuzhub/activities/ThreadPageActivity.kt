@@ -422,7 +422,9 @@ class ThreadPageActivity : BaseStatusActivity() , SmileyFragment.OnSmileyPressed
             intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, user)
             intent.putExtra(ConstUtils.PASS_POST_TYPE, ConstUtils.TYPE_POST_REPLY)
             intent.putExtra(ConstUtils.PASS_POST_MESSAGE, message)
-            //intent.putExtra(ConstUtils.PASS_REPLY_POST, selectedThreadComment)
+            intent.putExtra(ConstUtils.PASS_REPLY_POST, threadViewModel.replyPostMutableLiveData.value)
+            intent.putExtra("fid", fid.toString())
+            intent.putExtra("fid_name", forum?.name)
             intent.putExtra("tid", thread.tid)
 
 

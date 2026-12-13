@@ -571,7 +571,6 @@
     <string name="reply_post_title">Reply post to %1$s in pid :%2$d</string>
     <string name="bbs_reply_notice_author_string">[quote][size=2][url=%1$s][color=#999999]%2$s posted at %3$s[/color][/url][/size]\n %4$s[/quote]</string>
     <string name="bbs_reply_thread">Reply to a thread</string>
-    <string name="bbs_save_draft_not_support_when_replying">Replying content can\'t be saved to database. We will support soon.</string>
     <string name="reply_password_not_set">You can\'t set a password when posting a reply.</string>
     <string name="preference_key_outlink_warn" translatable="false">preference_key_outlink_warn</string>
     <string name="preference_title_outlink_warn">Outer link notification</string>

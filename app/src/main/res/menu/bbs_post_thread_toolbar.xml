@@ -5,7 +5,7 @@
     <item
         android:id="@+id/bbs_post_thread_toolbar_save_draft"
         android:icon="@drawable/ic_save_24px"
-        android:title="@string/bbs_send_a_thread"
+        android:title="@string/save_local_draft"
         app:showAsAction="ifRoom" />
 
     <item

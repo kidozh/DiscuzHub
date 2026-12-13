@@ -1,0 +1,20 @@
+<resources>
+    <string name="save_local_draft">Save draft</string>
+    <string name="draft_reply_to">Reply to thread #%1$d</string>
+    <string name="draft_without_account">%1$s · Older draft without account</string>
+    <string name="clear_account_drafts">Clear local drafts for %1$s? Older drafts without an account will be kept.</string>
+    <string name="draft_failed">Could not save the draft</string>
+    <string name="draft_unavailable">This draft is unavailable for this account.</string>
+    <string name="voice_action">Voice</string>
+    <string name="voice_record">Record up to %1$d seconds</string>
+    <string name="voice_stop">Stop recording</string>
+    <string name="voice_play">Play voice message</string>
+    <string name="voice_remove">Remove recording</string>
+    <string name="voice_unavailable">Recording unavailable. Check microphone permission and forum upload limits.</string>
+    <string name="voice_failed">Unable to upload the recording. The draft was kept.</string>
+    <string name="voice_message">Voice message</string>
+    <string name="upload_wait">Wait for the upload to finish</string>
+    <string name="remove_attachment">Remove %1$s?</string>
+    <string name="poll_title">Poll</string>
+    <string name="poll_unavailable">Cannot verify this forum’s poll settings. Check your account, options and images.</string>
+</resources>
