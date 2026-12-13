@@ -2,7 +2,6 @@ package com.kidozh.discuzhub.activities.ui.UserProfileList;
 
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.lifecycle.ViewModelProviders;
 
 import android.os.Bundle;
 

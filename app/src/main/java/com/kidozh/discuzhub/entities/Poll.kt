@@ -193,7 +193,7 @@ class Poll : Serializable {
                 return java.lang.Boolean.FALSE
                 //return null
             }
-            throw ctxt.mappingException("Can't parse boolean value: " + jp.text)
+            throw com.fasterxml.jackson.databind.JsonMappingException.from(jp, "Can't parse boolean value: " + jp.text)
         }
     }
 

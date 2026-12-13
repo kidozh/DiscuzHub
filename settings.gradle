@@ -1,2 +1,23 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            url = uri("https://jitpack.io")
+            content {
+                includeGroup "com.github.franmontiel"
+                includeGroup "com.github.GrenderG"
+            }
+        }
+    }
+}
+rootProject.name = 'Discuz Hub'
 include ':app'
-rootProject.name='Discuz Hub'

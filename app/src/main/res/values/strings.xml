@@ -71,7 +71,7 @@
     <string name="bbs_forum_post">Post</string>
     <string name="time_template_yesterday_time">Yesterday %s</string>
     <string name="time_template_today_time">Today %s</string>
-    <string name="time_template_days_ago">%d days ago %s</string>
+    <string name="time_template_days_ago">%1$d days ago %2$s</string>
     <string name="bbs_forum_pinned">Pinned</string>
     <string name="preference_group_title_network">Network</string>
     <string name="preference_title_data_save_mode">Data saver mode</string>
@@ -152,8 +152,8 @@
     <string name="field_required">The field is required.</string>
     <string name="bbs_update_time">Update time</string>
     <string name="user_password_not_correct">Username or password is not correct.</string>
-    <string name="save_user_to_bbs_successfully_template">Login %s to %s successfully.</string>
-    <string name="discuz_reply_message_template">[quote][size=2]%s publish at %s [/size]%s[/quote]</string>
+    <string name="save_user_to_bbs_successfully_template">Login %1$s to %2$s successfully.</string>
+    <string name="discuz_reply_message_template">[quote][size=2]%1$s publish at %2$s [/size]%3$s[/quote]</string>
     <string name="bbs_tap_to_enter_title">Thread\'s subject</string>
     <string name="bbs_post_thread_message">Messages</string>
     <string name="bbs_post_thread_subject_required">Thread subject is required.</string>

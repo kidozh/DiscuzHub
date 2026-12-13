@@ -154,7 +154,7 @@ public class URLUtils {
 
     public static String getReplyThreadUrl(int fid, int tid){
         Uri uri = Uri.parse(BASE_URL+"/api/mobile/index.php").buildUpon()
-                .appendQueryParameter("version","4")
+                .appendQueryParameter("version","5")
                 .appendQueryParameter("module","sendreply")
                 .appendQueryParameter("fid",String.valueOf(fid))
                 .appendQueryParameter("tid",String.valueOf(tid))

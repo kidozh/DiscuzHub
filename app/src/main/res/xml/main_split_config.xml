@@ -4,33 +4,33 @@
 
     <!-- Automatically split the following activity pairs. -->
     <SplitPairRule
-        window:splitRatio="0.3"
-        window:splitMinWidth="600dp"
-        window:finishPrimaryWithSecondary="true"
-        window:finishSecondaryWithPrimary="true">
+        window:splitRatio="0.4"
+        window:splitMinWidthDp="840"
+        window:finishPrimaryWithSecondary="never"
+        window:finishSecondaryWithPrimary="always">
         <SplitPairFilter
-            window:primaryActivityName="com.kidozh.discuzhub.activities.DrawerActivity"
+            window:primaryActivityName="com.kidozh.discuzhub.activities.PortalActivity"
             window:secondaryActivityName="com.kidozh.discuzhub.activities.ForumActivity"/>
         <SplitPairFilter
-            window:primaryActivityName="com.kidozh.discuzhub.activities.DrawerActivity"
+            window:primaryActivityName="com.kidozh.discuzhub.activities.PortalActivity"
             window:secondaryActivityName="com.kidozh.discuzhub.activities.ThreadActivity"/>
         <SplitPairFilter
-            window:primaryActivityName="com.kidozh.discuzhub.activities.DrawerActivity"
+            window:primaryActivityName="com.kidozh.discuzhub.activities.PortalActivity"
             window:secondaryActivityName="com.kidozh.discuzhub.activities.ShortcutActivity"/>
         <SplitPairFilter
-            window:primaryActivityName="com.kidozh.discuzhub.activities.DrawerActivity"
+            window:primaryActivityName="com.kidozh.discuzhub.activities.PortalActivity"
             window:secondaryActivityName="com.kidozh.discuzhub.activities.SearchPostsActivity"/>
         <SplitPairFilter
-            window:primaryActivityName="com.kidozh.discuzhub.activities.DrawerActivity"
+            window:primaryActivityName="com.kidozh.discuzhub.activities.PortalActivity"
             window:secondaryActivityName="com.kidozh.discuzhub.activities.LoginActivity"/>
         <SplitPairFilter
-            window:primaryActivityName="com.kidozh.discuzhub.activities.DrawerActivity"
+            window:primaryActivityName="com.kidozh.discuzhub.activities.PortalActivity"
             window:secondaryActivityName="com.kidozh.discuzhub.activities.ManageUserActivity"/>
         <SplitPairFilter
-            window:primaryActivityName="com.kidozh.discuzhub.activities.DrawerActivity"
+            window:primaryActivityName="com.kidozh.discuzhub.activities.PortalActivity"
             window:secondaryActivityName="com.kidozh.discuzhub.activities.ManageBBSActivity"/>
         <SplitPairFilter
-            window:primaryActivityName="com.kidozh.discuzhub.activities.DrawerActivity"
+            window:primaryActivityName="com.kidozh.discuzhub.activities.PortalActivity"
             window:secondaryActivityName="com.kidozh.discuzhub.activities.SettingsActivity"/>
         <SplitPairFilter
             window:primaryActivityName="com.kidozh.discuzhub.activities.ForumActivity"
@@ -74,10 +74,10 @@
     <!-- Automatically launch a placeholder for the list activity. -->
 <!--    <SplitPlaceholderRule-->
 <!--        window:placeholderActivityName=".SplitActivityListPlaceholder"-->
-<!--        window:splitRatio="0.3"-->
-<!--        window:splitMinWidth="600dp">-->
+<!--        window:splitRatio="0.4"-->
+<!--        window:splitMinWidthDp="840">-->
 <!--        <ActivityFilter-->
-<!--            window:activityName="com.kidozh.discuzhub.activities.DrawerActivity"/>-->
+<!--            window:activityName="com.kidozh.discuzhub.activities.PortalActivity"/>-->
 <!--        <ActivityFilter-->
 <!--            window:activityName="com.kidozh.discuzhub.activities.SingleDiscuzActivity"/>-->
 <!--    </SplitPlaceholderRule>-->

@@ -21,7 +21,7 @@ interface FavoriteThreadDao {
     fun getFavoriteItemCountLiveData(bbsId: Int, userId: Int, idType: String?): LiveData<Int?>?
 
     @Query("DELETE FROM FavoriteThread WHERE belongedBBSId=:bbsId AND userId=:userId AND idKey=:tid AND idType=:idType")
-    fun delete(bbsId: Int, userId: Int, tid: Int, idType: String?)
+    fun delete(bbsId: Int, userId: Int, tid: Int, idType: String)
 
     @Query(" SELECT EXISTS (SELECT * FROM FavoriteThread WHERE belongedBBSId=:bbsId AND userId=:userId AND idKey=:tid AND idType=:idType) ")
     fun isFavoriteItem(bbsId: Int, userId: Int, tid: Int, idType: String?): LiveData<Boolean>
@@ -43,13 +43,13 @@ interface FavoriteThreadDao {
     ): List<FavoriteThread?>?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(vararg favoriteThreads: FavoriteThread?)
+    fun insert(vararg favoriteThreads: FavoriteThread)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(favoriteThread: FavoriteThread?)
+    fun insert(favoriteThread: FavoriteThread)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(favoriteThreads: List<FavoriteThread?>?)
+    fun insert(favoriteThreads: List<FavoriteThread>)
 
     @Query("DELETE FROM FavoriteThread WHERE belongedBBSId=:bbsId AND userId=:userId AND idType=:idType")
     fun clearFavoriteItemByBBSId(bbsId: Int, userId: Int, idType: String?)
@@ -58,8 +58,8 @@ interface FavoriteThreadDao {
     fun clearSyncedFavoriteItemByBBSId(bbsId: Int, userId: Int, idType: String?)
 
     @Delete
-    fun delete(favoriteThread: FavoriteThread?)
+    fun delete(favoriteThread: FavoriteThread)
 
     @Delete
-    fun delete(vararg favoriteThreads: FavoriteThread?)
+    fun delete(vararg favoriteThreads: FavoriteThread)
 }

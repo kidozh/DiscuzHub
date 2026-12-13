@@ -12,7 +12,6 @@ import com.franmontiel.persistentcookiejar.ClearableCookieJar
 import com.franmontiel.persistentcookiejar.PersistentCookieJar
 import com.franmontiel.persistentcookiejar.cache.SetCookieCache
 import com.franmontiel.persistentcookiejar.persistence.SharedPrefsCookiePersistor
-import com.ihsanbal.logging.LoggingInterceptor
 import com.kidozh.discuzhub.R
 import com.kidozh.discuzhub.entities.ErrorMessage
 import com.kidozh.discuzhub.entities.User
@@ -41,7 +40,6 @@ object NetworkUtils {
 
     private fun getSafeOkHttpClient(context: Context): OkHttpClient {
         val mBuilder = OkHttpClient.Builder()
-        mBuilder.addInterceptor(LoggingInterceptor.Builder().build())
         mBuilder.readTimeout(READ_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .writeTimeout(WRITE_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .connectTimeout(CONNECT_TIMEOUT.toLong(), TimeUnit.SECONDS)
@@ -54,7 +52,6 @@ object NetworkUtils {
         cookieJar.clearSession()
         cookieJar.clear()
         val mBuilder: OkHttpClient.Builder = OkHttpClient.Builder().cookieJar(cookieJar)
-        mBuilder.addInterceptor(LoggingInterceptor.Builder().build())
         mBuilder.readTimeout(READ_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .writeTimeout(WRITE_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .connectTimeout(CONNECT_TIMEOUT.toLong(), TimeUnit.SECONDS)
@@ -162,7 +159,6 @@ object NetworkUtils {
         )
         val mBuilder: OkHttpClient.Builder = OkHttpClient.Builder().cookieJar(cookieJar)
         mBuilder
-            .addInterceptor(LoggingInterceptor.Builder().build())
             .readTimeout(READ_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .writeTimeout(WRITE_TIMEOUT.toLong(), TimeUnit.SECONDS)
             .connectTimeout(CONNECT_TIMEOUT.toLong(), TimeUnit.SECONDS)

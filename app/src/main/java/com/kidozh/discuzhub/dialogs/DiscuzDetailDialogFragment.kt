@@ -75,7 +75,7 @@ class DiscuzDetailDialogFragment(bbs: Discuz) : BottomSheetDialogFragment() {
                 getString(R.string.discuz_plugin_version_description),
         ))
         val charsetDescription : String
-        when (bbs.charset.toLowerCase(Locale.ROOT)){
+        when (bbs.charset.lowercase(Locale.ROOT)){
             "utf-8" -> charsetDescription = getString(R.string.discuz_charset_description_utf8)
             "gbk" -> charsetDescription = getString(R.string.discuz_charset_description_gbk)
             "big-5" -> charsetDescription = getString(R.string.discuz_charset_description_big5)

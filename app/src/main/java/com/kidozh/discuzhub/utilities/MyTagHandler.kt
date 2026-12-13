@@ -69,11 +69,11 @@ class MyTagHandler(private val mContext: Context, var textView: TextView, var ro
                 .onlyRetrieveFromCache(true)
                 .error(R.drawable.vector_drawable_image_failed)
                 .placeholder(R.drawable.vector_drawable_loading_image)
-                .listener(object : RequestListener<Drawable?> {
+                .listener(object : RequestListener<Drawable> {
                     override fun onLoadFailed(
                         e: GlideException?,
-                        model: Any,
-                        target: Target<Drawable?>,
+                        model: Any?,
+                        target: Target<Drawable>,
                         isFirstResource: Boolean
                     ): Boolean {
                         //Log.d(TAG,"The resource is not loaded...");
@@ -90,9 +90,9 @@ class MyTagHandler(private val mContext: Context, var textView: TextView, var ro
                     }
 
                     override fun onResourceReady(
-                        resource: Drawable?,
+                        resource: Drawable,
                         model: Any,
-                        target: Target<Drawable?>,
+                        target: Target<Drawable>,
                         dataSource: DataSource,
                         isFirstResource: Boolean
                     ): Boolean {

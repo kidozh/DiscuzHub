@@ -36,7 +36,7 @@
     <string name="bbs_more_thread_btn">更多帖子</string>
     <string name="bbs_forum_post">發言</string>
     <string name="bbs_forum_thread">帖子</string>
-    <string name="time_template_days_ago">%d天前%s</string>
+    <string name="time_template_days_ago">%1$d天前%2$s</string>
     <string name="time_template_today_time">今天 %s</string>
     <string name="time_template_yesterday_time">昨天 %s</string>
     <string name="bbs_forum_pinned">置頂</string>
@@ -116,9 +116,9 @@
     <string name="bbs_login_account_password_required">需要賬號以及密碼。 </string>
     <string name="field_required">這個字段是必填的。 </string>
     <string name="bbs_update_time">更新時間</string>
-    <string name="save_user_to_bbs_successfully_template">用戶%s成功登錄%s論壇</string>
+    <string name="save_user_to_bbs_successfully_template">用戶%1$s成功登錄%2$s論壇</string>
     <string name="user_password_not_correct">用戶賬號和密碼不正確。 </string>
-    <string name="discuz_reply_message_template">[quote][size=2]%s 發表於 %s [/size]%s[/quote]</string>
+    <string name="discuz_reply_message_template">[quote][size=2]%1$s 發表於 %2$s [/size]%3$s[/quote]</string>
     <string name="bbs_tap_to_enter_title">帖子主題</string>
     <string name="bbs_post_thread_message">帖子內容</string>
     <string name="bbs_post_thread_subject_required">帖子需要有主題。 </string>

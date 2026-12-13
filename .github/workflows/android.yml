@@ -1,0 +1,111 @@
+name: Android
+on:
+  push:
+    branches: [master, 'codex/**']
+    tags: ['v*+*']
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+      - uses: gradle/actions/setup-gradle@v5
+      - run: python3 scripts/release.py && ./gradlew testDebugUnitTest assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DiscuzHub-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Sign and verify production builds
+        if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'kidozh/DiscuzHub'
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_ALIAS: ${{ secrets.ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir dist
+          python3 scripts/release.py >dist/release.json
+          export HUB_KEYSTORE="$RUNNER_TEMP/hub.jks"
+          trap 'rm -f "$HUB_KEYSTORE"' EXIT
+          umask 077
+          printf '%s' "$SIGNING_KEY" | base64 --decode > "$HUB_KEYSTORE"
+          unset SIGNING_KEY
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          cp app/build/outputs/apk/release/app-release.apk dist/DiscuzHub.apk
+          cp app/build/outputs/bundle/release/app-release.aab dist/DiscuzHub.aab
+          export PATH="$ANDROID_HOME/build-tools/37.0.0:$PATH"
+          apksigner verify --print-certs dist/DiscuzHub.apk > "$RUNNER_TEMP/signers"
+          grep -F 'certificate SHA-256 digest: 9007f2e6da46d3cb05f3a5554acd3dbb52e9d8880a4f02c3e32e94034ee26d5f' "$RUNNER_TEMP/signers"
+          aapt dump badging dist/DiscuzHub.apk > "$RUNNER_TEMP/badging"
+          grep -F "package: name='com.kidozh.discuzhub' versionCode='$(jq -r .build dist/release.json)' versionName='$(jq -r .version dist/release.json)'" "$RUNNER_TEMP/badging"
+          jarsigner -verify dist/DiscuzHub.aab
+          (cd dist && sha256sum DiscuzHub.apk DiscuzHub.aab > SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag' && github.repository == 'kidozh/DiscuzHub'
+        with:
+          name: DiscuzHub-production
+          path: dist/
+          if-no-files-found: error
+  draft:
+    needs: build
+    if: github.ref_type == 'tag' && github.repository == 'kidozh/DiscuzHub'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: DiscuzHub-production
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -r .notes dist/release.json > "$RUNNER_TEMP/notes"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Discuz Hub $(jq -r .version dist/release.json)" --notes-file "$RUNNER_TEMP/notes" dist/*
+  play:
+    if: github.event_name == 'release' && !github.event.release.prerelease && github.repository == 'kidozh/DiscuzHub' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    concurrency: discuzhub-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 scripts/release.py > metadata.json
+          gh release download "$GITHUB_REF_NAME" -D dist
+          cmp metadata.json dist/release.json
+          (cd dist && sha256sum -c SHA256SUMS)
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+      - env:
+          PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node scripts/submit_google_play.mjs metadata.json dist/DiscuzHub.aab

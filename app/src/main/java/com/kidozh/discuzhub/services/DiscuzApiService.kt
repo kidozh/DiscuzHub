@@ -75,10 +75,10 @@ interface DiscuzApiService {
     @GET("$DISCUZ_API_PATH?version=4&module=forumdisplay")
     fun forumDisplayResult(@QueryMap options: HashMap<String, String>): Call<ForumResult>
 
-    @GET("$DISCUZ_API_PATH?version=4&module=viewthread")
+    @GET("$DISCUZ_API_PATH?version=5&module=viewthread")
     fun viewThreadResult(@QueryMap options: HashMap<String, String>): Call<ThreadResult>
 
-    @GET("$DISCUZ_API_PATH?version=4&module=viewthread")
+    @GET("$DISCUZ_API_PATH?version=5&module=viewthread")
     fun viewThreadResultRaw(@QueryMap options: HashMap<String, String>): Call<String>
 
     @GET("$DISCUZ_API_PATH?version=4&module=secure")
@@ -158,7 +158,7 @@ interface DiscuzApiService {
     ): Call<DisplayThreadsResult>
 
     @FormUrlEncoded
-    @POST("$DISCUZ_API_PATH?version=4&module=sendreply&action=reply&replysubmit=yes")
+    @POST("$DISCUZ_API_PATH?version=5&module=sendreply&action=reply&replysubmit=yes")
     fun replyThread(
         @Query("fid") fid: Int,
         @Query("tid") tid: Int,

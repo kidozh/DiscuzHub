@@ -1,0 +1,92 @@
+package com.kidozh.discuzhub.hub
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.kidozh.discuzhub.activities.*
+import com.kidozh.discuzhub.works.ForumMonitor
+
+@Composable
+private fun Tool(title: String, action: () -> Unit) {
+    ListItem(headlineContent = { Text(title) }, trailingContent = { Text("›") }, modifier = Modifier.clickable(onClick = action))
+}
+
+@Composable
+private fun Heading(title: String) {
+    Text(title, Modifier.padding(16.dp, 12.dp), color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleSmall)
+}
+
+@Composable
+fun Tools(session: Session) {
+    val site = session.site
+    val user = session.user
+    LazyColumn {
+        item {
+            Heading(words("账号与阅读", "Account and reading"))
+            if (user == null) Tool(words("登录", "Sign in")) { session.start(LoginActivity::class.java) }
+            else {
+                Tool(user.username) { session.start(UserProfileActivity::class.java) { putExtra("UID", user.uid) } }
+                Tool(words("积分记录", "Credits")) { session.web("home.php?mod=spacecp&ac=credit") }
+                Tool(words("我的回复", "My replies")) { session.web("home.php?mod=space&do=thread&view=me&type=reply") }
+                Tool(words("好友与关注", "Friends and follows")) { session.web("home.php?mod=space&do=friend") }
+            }
+            Tool(words("浏览历史", "History")) { session.start(ViewHistoryActivity::class.java) }
+            Tool(words("草稿箱", "Drafts")) { session.start(ThreadDraftActivity::class.java) }
+            HorizontalDivider()
+            Heading(words("社区", "Community"))
+            Tool(words("门户文章", "Portal")) { session.web("portal.php") }
+            Tool(words("群组", "Groups")) { session.web("group.php") }
+            Tool(words("任务与奖励", "Tasks and rewards")) { session.web("home.php?mod=task") }
+            Tool(words("淘帖专辑", "Collections")) { session.web("forum.php?mod=collection") }
+            Tool(words("排行榜", "Rankings")) { session.web("misc.php?mod=ranklist") }
+            Tool(words("站点原页", "Website")) { session.web("forum.php") }
+            HorizontalDivider()
+            Heading(words("本机提醒", "Local notifications"))
+            MonitorSetting(session, false)
+            if (user != null) {
+                MonitorSetting(session, true)
+                Tool(words("注册论坛实时推送", "Register forum push")) { session.start(PushTokenActivity::class.java) }
+            }
+            HorizontalDivider()
+            Heading(words("管理", "Manage"))
+            Tool(words("管理账号", "Accounts")) { session.start(ManageUserActivity::class.java) }
+            Tool(words("管理论坛", "Forums")) { session.start(ManageBBSActivity::class.java) }
+            ListItem(headlineContent = { Text(site.site_name) }, supportingContent = {
+                Text("${site.base_url}\nDiscuz! ${site.discuz_version} · API ${site.version} · ${site.charset}")
+            })
+            Tool(words("设置", "Settings")) { session.start(SettingsActivity::class.java) }
+            Tool(words("经典侧栏", "Classic navigation")) { session.start(DrawerActivity::class.java) }
+            Tool(words("关于 Discuz Hub", "About Discuz Hub")) { session.start(AboutAppActivity::class.java) }
+        }
+    }
+}
+
+@Composable
+private fun MonitorSetting(session: Session, replies: Boolean) {
+    val context = session.activity
+    val site = session.site.id
+    val user = if (replies) session.user!!.id else 0
+    var enabled by remember { mutableStateOf(ForumMonitor.enabled(context, site, user)) }
+    fun change(value: Boolean) {
+        ForumMonitor.configure(context, site, user, value)
+        enabled = value
+    }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { change(it) }
+    ListItem(headlineContent = { Text(if (replies) words("回复与互动", "Replies and mentions") else words("论坛新主题", "New threads")) },
+        supportingContent = { Text(words("首次检查只记录当前状态，后台提醒可能延迟。", "Checks start with a silent baseline. Delivery may be delayed.")) },
+        trailingContent = {
+            Switch(enabled, {
+                if (it && Build.VERSION.SDK_INT >= 33) request.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else change(it)
+            })
+        })
+}

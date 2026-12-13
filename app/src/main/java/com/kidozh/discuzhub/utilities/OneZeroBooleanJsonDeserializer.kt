@@ -15,7 +15,7 @@ class OneZeroBooleanJsonDeserializer : JsonDeserializer<Boolean>() {
 
             JsonToken.VALUE_STRING -> {
                 val text = p.text
-                return !(text == "0" || text == "")
+                return text == "1" || text.equals("true", true)
             }
             JsonToken.VALUE_TRUE -> {
                 return true
@@ -26,7 +26,8 @@ class OneZeroBooleanJsonDeserializer : JsonDeserializer<Boolean>() {
             JsonToken.VALUE_NULL -> {
                 return false
             }
-            else -> return true
+            JsonToken.VALUE_NUMBER_INT -> return p.intValue != 0
+            else -> return false
         }
     }
 

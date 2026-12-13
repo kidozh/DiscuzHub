@@ -206,18 +206,12 @@ public class NotificationsFragment extends Fragment {
             popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
                 @Override
                 public boolean onMenuItemClick(MenuItem item) {
-                    switch (item.getItemId()) {
-                        case R.id.menu_notification_messages_pm: {
-                            adapter.message_state = bbsNotificationMessagePortalFragment.FILTER_PRIVATE_MESSAGE;
-                            messageTabInstance.setText(R.string.bbs_notification_my_pm);
-
-                            break;
-                        }
-                        case R.id.menu_notification_message_public_message: {
-                            adapter.message_state = bbsNotificationMessagePortalFragment.FILTER_PUBLIC_MESSAGE;
-                            messageTabInstance.setText(R.string.bbs_notification_public_pm);
-                            break;
-                        }
+                    if (item.getItemId() == R.id.menu_notification_messages_pm) {
+                        adapter.message_state = bbsNotificationMessagePortalFragment.FILTER_PRIVATE_MESSAGE;
+                        messageTabInstance.setText(R.string.bbs_notification_my_pm);
+                    } else if (item.getItemId() == R.id.menu_notification_message_public_message) {
+                        adapter.message_state = bbsNotificationMessagePortalFragment.FILTER_PUBLIC_MESSAGE;
+                        messageTabInstance.setText(R.string.bbs_notification_public_pm);
                     }
                     Log.d(TAG, "Adapter change message status " + adapter.message_state);
                     updateTabAndFragment(0);

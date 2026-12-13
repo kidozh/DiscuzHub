@@ -469,42 +469,29 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
     @Override
     public void onClick(final View view) {
-        switch (view.getId()) {
-//            case R.id.menu:
-//                prePost();
-//                break;
-            case R.id.action_bold:
+        int id = view.getId();
+        if (id == R.id.action_bold) {
                 handleInsert("[b][/b]");
-                break;
-            case R.id.action_italic:
+        } else if (id == R.id.action_italic) {
                 handleInsert("[i][/i]");
-                break;
-            case R.id.action_quote:
+        } else if (id == R.id.action_quote) {
                 handleInsert("[quote][/quote]");
-                break;
-            case R.id.action_color_text:
+        } else if (id == R.id.action_color_text) {
                 myColorPicker.showAsDropDown(view, 0, 10);
-                break;
-            case R.id.action_emotion:
+        } else if (id == R.id.action_emotion) {
 
                 ((ImageView) view).setColorFilter(R.color.colorAccent);
                 smileyPicker.showAsDropDown(view, 0, 10);
                 smileyPicker.setOnDismissListener(() -> ((ImageView) view).setImageResource(R.drawable.ic_edit_emoticon_24dp));
-                break;
-            case R.id.action_insert_photo:
+        } else if (id == R.id.action_insert_photo) {
                 if (TextUtils.isEmpty(uploadHash)) {
                     Toasty.error(PublishActivity.this, getString(R.string.bbs_post_thread_cannot_upload_picture), Toast.LENGTH_SHORT).show();
                 } else {
                     startActivityForResult(getPickImageChooserIntent(), ConstUtils.REQUEST_CODE_PICK_A_PICTURE);
-                }
-                break;
-            case R.id.action_insert_link:{
+            }
+        } else if (id == R.id.action_insert_link) {
                 PostThreadInsertLinkDialogFragment fragment = new PostThreadInsertLinkDialogFragment();
                 fragment.show(getSupportFragmentManager(),PostThreadPasswordDialogFragment.class.getSimpleName());
-                break;
-            }
-            default:
-                break;
         }
 
     }
@@ -1177,6 +1164,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             }
             if(!isAPostReply()){
                 formBody.add("topicsubmit", "yes");
+                formBody.add("allownoticeauthor", "1");
             }
 
             // encoding

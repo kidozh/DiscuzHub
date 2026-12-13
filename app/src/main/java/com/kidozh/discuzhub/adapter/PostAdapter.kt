@@ -507,14 +507,14 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
                         .error(R.drawable.vector_drawable_image_crash)
                         .placeholder(R.drawable.ic_loading_picture)
                         // refresh it manually
-                        .listener(object : RequestListener<Drawable?> {
-                            override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable?>?, isFirstResource: Boolean): Boolean {
+                        .listener(object : RequestListener<Drawable> {
+                            override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean): Boolean {
                                 textView.text = textView.text
                                 textView.invalidate()
                                 return false
                             }
 
-                            override fun onResourceReady(resource: Drawable?, model: Any?, target: Target<Drawable?>?, dataSource: DataSource?, isFirstResource: Boolean): Boolean {
+                            override fun onResourceReady(resource: Drawable, model: Any, target: Target<Drawable>, dataSource: DataSource, isFirstResource: Boolean): Boolean {
                                 textView.text = textView.text
                                 textView.invalidate()
                                 return false
@@ -530,14 +530,14 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
                         .placeholder(R.drawable.ic_loading_picture)
                         .onlyRetrieveFromCache(true)
                         // refresh it manually
-                        .listener(object : RequestListener<Drawable?> {
-                            override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable?>?, isFirstResource: Boolean): Boolean {
+                        .listener(object : RequestListener<Drawable> {
+                            override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean): Boolean {
                                 textView.text = textView.text
                                 textView.invalidate()
                                 return false
                             }
 
-                            override fun onResourceReady(resource: Drawable?, model: Any?, target: Target<Drawable?>?, dataSource: DataSource?, isFirstResource: Boolean): Boolean {
+                            override fun onResourceReady(resource: Drawable, model: Any, target: Target<Drawable>, dataSource: DataSource, isFirstResource: Boolean): Boolean {
                                 textView.text = textView.text
                                 textView.invalidate()
                                 return false
@@ -731,8 +731,8 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
                             .error(R.drawable.vector_drawable_image_failed)
                             .placeholder(R.drawable.vector_drawable_loading_image)
                             .onlyRetrieveFromCache(true)
-                            .listener(object : RequestListener<Drawable?> {
-                                override fun onLoadFailed(e: GlideException?, model: Any, target: Target<Drawable?>, isFirstResource: Boolean): Boolean {
+                            .listener(object : RequestListener<Drawable> {
+                                override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean): Boolean {
                                     isLoading = false
                                     val handler = Handler(Looper.getMainLooper())
                                     // update all drawable target
@@ -746,12 +746,12 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
                                                     .error(R.drawable.vector_drawable_image_failed)
                                                     .placeholder(R.drawable.vector_drawable_loading_image)
                                                     .listener(object : RequestListener<Drawable> {
-                                                        override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>?, isFirstResource: Boolean): Boolean {
+                                                        override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean): Boolean {
                                                             textView.invalidate()
                                                             return false
                                                         }
 
-                                                        override fun onResourceReady(resource: Drawable?, model: Any?, target: Target<Drawable>?, dataSource: DataSource?, isFirstResource: Boolean): Boolean {
+                                                        override fun onResourceReady(resource: Drawable, model: Any, target: Target<Drawable>, dataSource: DataSource, isFirstResource: Boolean): Boolean {
                                                             textView.invalidate()
                                                             return false
                                                         }
@@ -765,7 +765,7 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
                                     return false
                                 }
 
-                                override fun onResourceReady(resource: Drawable?, model: Any, target: Target<Drawable?>, dataSource: DataSource, isFirstResource: Boolean): Boolean {
+                                override fun onResourceReady(resource: Drawable, model: Any, target: Target<Drawable>, dataSource: DataSource, isFirstResource: Boolean): Boolean {
                                     isLoading = false
                                     val intent = Intent(context, FullImageActivity::class.java)
                                     intent.putExtra("URL", url)
@@ -790,7 +790,7 @@ class PostAdapter(private val discuz: Discuz, private val user: User?, viewThrea
 //                            .placeholder(R.drawable.vector_drawable_loading_image)
 //                            .onlyRetrieveFromCache(true)
 //                            .listener(object : RequestListener<Drawable> {
-//                                override fun onLoadFailed(e: GlideException?, model: Any, target: Target<Drawable>, isFirstResource: Boolean): Boolean {
+//                                override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean): Boolean {
 //                                    // load from network
 //                                    isLoading = false
 //                                    val glideUrl = GlideUrl(url,

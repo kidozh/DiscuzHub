@@ -275,11 +275,11 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
                         .error(R.drawable.vector_drawable_image_failed)
                         .placeholder(R.drawable.vector_drawable_loading_image)
                         .onlyRetrieveFromCache(true)
-                        .listener(object : RequestListener<Drawable?> {
+                        .listener(object : RequestListener<Drawable> {
                             override fun onLoadFailed(
                                 e: GlideException?,
-                                model: Any,
-                                target: Target<Drawable?>,
+                                model: Any?,
+                                target: Target<Drawable>,
                                 isFirstResource: Boolean
                             ): Boolean {
                                 Log.d(TAG, "Can't find the image! ")
@@ -300,9 +300,9 @@ class GlideImageGetter(textView: TextView, userBriefInfo: User?) : ImageGetter {
                             }
 
                             override fun onResourceReady(
-                                resource: Drawable?,
+                                resource: Drawable,
                                 model: Any,
-                                target: Target<Drawable?>,
+                                target: Target<Drawable>,
                                 dataSource: DataSource,
                                 isFirstResource: Boolean
                             ): Boolean {

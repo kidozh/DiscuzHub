@@ -1,6 +1,9 @@
 package com.kidozh.discuzhub.activities
 
 import android.content.Intent
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import com.kidozh.discuzhub.hub.Hub
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
@@ -26,24 +29,15 @@ class PortalActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityPortalBinding.inflate(layoutInflater)
-        model = ViewModelProvider(this).get(PortalViewModel::class.java)
-        setContentView(binding.root)
-        Log.d(TAG, "Build configuration " + BuildConfig.BUILD_TYPE)
-
-        if(BuildConfig.BUILD_TYPE.contentEquals("debug") || BuildConfig.BUILD_TYPE.contentEquals("release")){
-            jumpToDefaultActivity()
-            return;
+        if (BuildConfig.BUILD_TYPE in setOf("debug", "release")) {
+            enableEdgeToEdge()
+            setContent { Hub(this) }
+            return
         }
-
+        binding = ActivityPortalBinding.inflate(layoutInflater)
+        model = ViewModelProvider(this)[PortalViewModel::class.java]
+        setContentView(binding.root)
         checkDatabase()
-
-
-    }
-
-    fun jumpToDefaultActivity(){
-        val intent = Intent(this, DrawerActivity::class.java)
-        startActivity(intent)
     }
 
     fun configureManifestData(){
@@ -70,7 +64,7 @@ class PortalActivity : AppCompatActivity() {
                 .into(binding.portalLogo)
         binding.checkLoadingText.setText(getString(R.string.loading_bbs_check_info, discuzTitle))
         if(baseURL !=null){
-            if(baseURL.toLowerCase().startsWith("http://")){
+            if(baseURL.lowercase().startsWith("http://")){
                 binding.warnHttpCardview.visibility = View.VISIBLE
                 binding.warnHttpText.setText(getString(R.string.http_warn, discuzTitle))
             }
@@ -216,6 +210,6 @@ class PortalActivity : AppCompatActivity() {
 
     override fun onRestart() {
         super.onRestart()
-        finishAfterTransition()
+        if (::binding.isInitialized) finishAfterTransition()
     }
 }

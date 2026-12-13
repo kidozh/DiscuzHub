@@ -7,6 +7,9 @@ import com.kidozh.discuzhub.entities.Discuz
 
 @Dao
 interface DiscuzDao {
+    @Query("SELECT * FROM Discuz WHERE id=:id")
+    fun findSite(id: Int): Discuz?
+
     @get:Query("SELECT * FROM Discuz ORDER BY position,id ASC")
     val allForumInformations: LiveData<List<Discuz>>
 

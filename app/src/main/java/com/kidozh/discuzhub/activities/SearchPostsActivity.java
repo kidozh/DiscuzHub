@@ -163,21 +163,14 @@ public class SearchPostsActivity extends BaseStatusActivity {
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        switch (item.getItemId()){
-            case R.id.action_close_web:{
-                finishAfterTransition();
-                return false;
-            }
-            case android.R.id.home:
-                if(binding.searchPostWebview.canGoBack()){
-                    binding.searchPostWebview.goBack();
-                }
-                else {
-                    finishAfterTransition();
-                }
-
-                return false;
-
+        if (item.getItemId() == R.id.action_close_web) {
+            finishAfterTransition();
+            return true;
+        }
+        if (item.getItemId() == android.R.id.home) {
+            if (binding.searchPostWebview.canGoBack()) binding.searchPostWebview.goBack();
+            else finishAfterTransition();
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }

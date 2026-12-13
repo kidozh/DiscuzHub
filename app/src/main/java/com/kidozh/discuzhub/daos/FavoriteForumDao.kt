@@ -40,13 +40,13 @@ interface FavoriteForumDao {
     ): List<FavoriteForum?>?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(vararg FavoriteForums: FavoriteForum?)
+    fun insert(vararg FavoriteForums: FavoriteForum)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(FavoriteForum: FavoriteForum?)
+    fun insert(FavoriteForum: FavoriteForum)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(FavoriteForums: List<FavoriteForum?>?)
+    fun insert(FavoriteForums: List<FavoriteForum>)
 
     @Query("DELETE FROM FavoriteForum WHERE belongedBBSId=:bbsId AND userId=:userId AND idType='fid'")
     fun clearFavoriteItemByBBSId(bbsId: Int, userId: Int)
@@ -55,8 +55,8 @@ interface FavoriteForumDao {
     fun clearSyncedFavoriteItemByBBSId(bbsId: Int, userId: Int)
 
     @Delete
-    fun delete(FavoriteForum: FavoriteForum?)
+    fun delete(FavoriteForum: FavoriteForum)
 
     @Delete
-    fun delete(vararg FavoriteForums: FavoriteForum?)
+    fun delete(vararg FavoriteForums: FavoriteForum)
 }
