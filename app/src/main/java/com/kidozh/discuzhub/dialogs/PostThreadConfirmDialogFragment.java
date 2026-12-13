@@ -32,18 +32,12 @@ public class PostThreadConfirmDialogFragment extends DialogFragment {
     DialogPostThreadConfirmedBinding binding;
 
     public interface ConfirmDialogListener {
-        public void onPositveBtnClicked();
+        void onPositveBtnClicked(boolean notify);
     }
 
     ConfirmDialogListener listener;
 
     PostThreadViewModel postThreadViewModel;
-
-
-
-    public PostThreadConfirmDialogFragment(PostThreadViewModel postThreadViewModel){
-        this.postThreadViewModel = postThreadViewModel;
-    }
 
 
 
@@ -57,6 +51,7 @@ public class PostThreadConfirmDialogFragment extends DialogFragment {
 
         // Inflate and set the layout for the dialog
         // Pass null as the parent view because its going in the dialog layout
+        postThreadViewModel = new androidx.lifecycle.ViewModelProvider(requireActivity()).get(PostThreadViewModel.class);
         binding = DialogPostThreadConfirmedBinding.inflate(inflater);
         View view = binding.getRoot();
 
@@ -67,7 +62,7 @@ public class PostThreadConfirmDialogFragment extends DialogFragment {
                 .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int id) {
-                        listener.onPositveBtnClicked();
+                        listener.onPositveBtnClicked(binding.notifyReplies.isChecked());
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
@@ -89,7 +84,7 @@ public class PostThreadConfirmDialogFragment extends DialogFragment {
         ThreadDraft draft = postThreadViewModel.bbsThreadDraftMutableLiveData.getValue();
         if(draft!=null){
             binding.dialogPostThreadSubjectTextview.setText(draft.subject);
-            if(draft.password.length()!=0){
+            if(!android.text.TextUtils.isEmpty(draft.password)){
                 binding.dialogPostThreadPasswordLayout.setVisibility(View.VISIBLE);
                 binding.dialogPostThreadPasswordTextview.setText(draft.password);
             }

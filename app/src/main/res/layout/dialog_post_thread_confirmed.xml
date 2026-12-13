@@ -56,6 +56,15 @@
                 tools:text="@tools:sample/us_phones" />
         </LinearLayout>
 
+        <CheckBox
+            android:id="@+id/notify_replies"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/notify_replies"
+            android:checked="true"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/dialog_post_thread_password_layout" />
+
         <LinearLayout
             android:id="@+id/dialog_post_thread_attachment_layout"
             android:layout_width="0dp"
@@ -63,7 +72,7 @@
             android:orientation="vertical"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/dialog_post_thread_password_layout">
+            app:layout_constraintTop_toBottomOf="@id/notify_replies">
 
             <LinearLayout
                 android:layout_width="match_parent"

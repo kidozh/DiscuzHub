@@ -39,6 +39,7 @@
     </queries>
 
     <application
+        android:name=".DiscuzHubApplication"
         android:allowBackup="false"
         android:icon="@mipmap/logo"
         android:label="@string/app_name"
@@ -63,6 +64,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".activities.ForumAlertActivity" android:exported="false" />
         <activity android:name=".activities.SingleDiscuzActivity" />
         <activity android:name=".activities.SearchPostsActivity" />
         <activity

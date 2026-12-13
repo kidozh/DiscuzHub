@@ -282,14 +282,16 @@ class LoginActivity : BaseStatusActivity() {
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
-                    viewModel!!.login(
-                        client,
-                        account, password,
-                        binding.loginBbsSecurityQuestionSpinner.selectedItemPosition,
-                        binding.loginBbsSecurityAnswerEditText.text.toString(),
-                        secureHash,
-                        binding.loginBbsCaptchaEditText.text.toString()
-                    )
+                    com.kidozh.discuzhub.hub.SecurityAnswer.prompt(this, secureInfoResult) { challenge ->
+                        if (secureInfoResult !== viewModel!!.secureInfoResultMutableLiveData.value) return@prompt
+                        viewModel!!.login(
+                            client,
+                            account, password,
+                            binding.loginBbsSecurityQuestionSpinner.selectedItemPosition,
+                            binding.loginBbsSecurityAnswerEditText.text.toString(),
+                            secureHash.takeIf { needCaptcha() }, captchaText, challenge
+                        )
+                    }
                 }
             } else {
                 Toasty.warning(

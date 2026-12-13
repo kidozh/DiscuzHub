@@ -65,7 +65,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     fun login(client: OkHttpClient,
               account:String, password:String,
               securityQuestionId: Int, securityAnswer: String,
-              securityHash:String?,  captcha:String){
+              securityHash:String?, captcha:String, challenge: com.kidozh.discuzhub.hub.SecurityAnswer? = null) {
         retrofit  = NetworkUtils.getRetrofitInstance(bbsInfo.base_url, client)
         service = retrofit.create(DiscuzApiService::class.java)
         val options:HashMap<String,String> = hashMapOf(
@@ -81,7 +81,11 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             options["answer"] = securityAnswer
         }
 
-        if(securityHash != null){
+        if (challenge != null) {
+            options["secqaahash"] = challenge.hash
+            options["secanswer"] = challenge.answer
+        }
+        if(!securityHash.isNullOrBlank()){
             options["seccodehash"] = securityHash
             options["seccodemodid"] = "member::logging"
             options["seccodeverify"] = captcha

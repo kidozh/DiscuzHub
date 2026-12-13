@@ -162,7 +162,7 @@ private fun Dashboard(session: Session, sites: List<Discuz>, users: List<User>,
     val launch = session.activity.intent
     val fromAlert = launch.getIntExtra("monitorSite", -1) == session.site.id &&
         launch.getIntExtra("monitorUser", -1) == (session.user?.id ?: 0)
-    var tab by rememberSaveable { mutableIntStateOf(if (fromAlert && session.user != null) 1 else 0) }
+    var tab by rememberSaveable { mutableIntStateOf(if (fromAlert && session.user != null && launch.getIntExtra("monitorThread", 0) == 0) 1 else 0) }
     val openLatest = rememberSaveable { fromAlert && session.user == null }
     LaunchedEffect(Unit) {
         if (fromAlert) {

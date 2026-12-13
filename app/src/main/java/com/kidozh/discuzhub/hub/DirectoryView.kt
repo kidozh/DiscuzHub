@@ -13,6 +13,18 @@ import kotlinx.coroutines.*
 
 @Composable
 fun DirectoryView(session: Session, current: Directory, select: (Directory?) -> Unit) {
+    var taskId by rememberSaveable { mutableIntStateOf(0) }
+    var albumId by rememberSaveable { mutableIntStateOf(0) }
+    if (taskId > 0) {
+        TaskDetails(session, taskId) { taskId = 0 }
+        return
+    }
+    if (albumId > 0) {
+        AlbumDetails(session, albumId) { albumId = 0 }
+        return
+    }
+    val actions = rememberActions()
+    var editing by remember { mutableStateOf<AlbumEditor?>(null) }
     BackHandler { select(null) }
     val tabs = when (current) {
         Directory.Tasks, Directory.Doing, Directory.Done, Directory.Failed -> Directory.entries.take(4)
@@ -21,11 +33,25 @@ fun DirectoryView(session: Session, current: Directory, select: (Directory?) -> 
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         TextButton({ select(null) }) { Text(words("返回", "Back")) }
+        if (session.user != null && current in listOf(Directory.Collections, Directory.MyCollections)) {
+            TextButton({
+                actions.run(work = { session.api.editor(null) }) { editing = it }
+            }, enabled = !actions.busy) { Text(words("新建专辑", "New collection")) }
+        }
         TextButton({ session.web(current.path) }) { Text(words("在原站管理", "Manage on site")) }
     }
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         tabs.forEach { FilterChip(it == current, { select(it) }, { Text(words(it.zh, it.en)) }) }
+    }
+    PageStatus(actions)
+    editing?.let { original ->
+        EditAlbum(original, actions, { editing = null }) { title, desc, keywords ->
+            actions.run(true, { session.api.save(original, title, desc, keywords) }) {
+                editing = null
+                albumId = it
+            }
+        }
     }
     key(current) {
         var page by rememberSaveable { mutableIntStateOf(1) }
@@ -53,7 +79,14 @@ fun DirectoryView(session: Session, current: Directory, select: (Directory?) -> 
                 }
                 items(rows.orEmpty()) { entry ->
                     ListItem(headlineContent = { Text(entry.title) }, supportingContent = { Text(entry.subtitle) },
-                        modifier = Modifier.clickable { session.open(entry) })
+                        modifier = Modifier.clickable {
+                            val url = entry.link?.let(session.api.base::resolve)
+                            when (url?.queryParameter("mod")) {
+                                "task" -> taskId = url.queryParameter("id")?.toIntOrNull() ?: 0
+                                "collection" -> albumId = url.queryParameter("ctid")?.toIntOrNull() ?: 0
+                                else -> session.open(entry)
+                            }
+                        })
                 }
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

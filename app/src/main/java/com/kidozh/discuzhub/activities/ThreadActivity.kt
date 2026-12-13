@@ -13,6 +13,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import com.kidozh.discuzhub.hub.changeNotices
+import com.kidozh.discuzhub.hub.chooseAlbum
+import com.kidozh.discuzhub.hub.SecurityAnswer
+import com.kidozh.discuzhub.hub.ReplyNotice
 import android.os.Handler
 import android.os.Looper
 import android.text.Html
@@ -824,12 +827,13 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
             if (commentMessage.length < 1) {
                 Toasty.info(applicationContext, getString(R.string.bbs_require_comment), Toast.LENGTH_SHORT).show()
             } else {
-                if (selectedThreadComment == null) {
-                    // directly comment thread
-                    postCommentToThread(commentMessage)
-                } else {
-                    val pid = selectedThreadComment!!.pid
-                    postReplyToSomeoneInThread(pid, commentMessage, selectedThreadComment!!.message)
+                val verification = threadDetailViewModel.secureInfoResultMutableLiveData.value
+                val target = selectedThreadComment
+                SecurityAnswer.prompt(this, verification) { challenge ->
+                    if (verification !== threadDetailViewModel.secureInfoResultMutableLiveData.value ||
+                        target !== selectedThreadComment || !binding.bbsThreadDetailCommentButton.isEnabled) return@prompt
+                    if (target == null) postCommentToThread(commentMessage, challenge)
+                    else postReplyToSomeoneInThread(target.pid, commentMessage, target.message, challenge)
                 }
             }
         })
@@ -1337,7 +1341,7 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         return !(threadDetailViewModel.secureInfoResultMutableLiveData.value == null || threadDetailViewModel.secureInfoResultMutableLiveData.value!!.captchaUrl(discuz!!.base_url) == null)
     }
 
-    private fun postCommentToThread(message: String) {
+    private fun postCommentToThread(message: String, challenge: SecurityAnswer?) {
         val timeGetTime = Date()
         val formBodyBuilder = FormBody.Builder()
                 .add("subject", "")
@@ -1373,11 +1377,23 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                 }
             }
         }
+        challenge?.addTo(formBodyBuilder, discuz!!.charset)
         val formBody = formBodyBuilder.build()
         val request = Request.Builder()
-                .url(URLUtils.getReplyThreadUrl(fid, tid))
+                .url(discuz!!.base_url.trimEnd('/') + "/api/mobile/index.php?version=5&module=sendreply&fid=$fid&tid=$tid")
                 .post(formBody)
-                .addHeader("referer", URLUtils.getViewThreadUrl(tid, "1"))
+                .addHeader("referer", discuz!!.base_url.trimEnd('/') + "/forum.php?mod=viewthread&tid=$tid")
+                .apply {
+                    val info = threadDetailViewModel.threadPostResultMutableLiveData.value?.threadPostVariables
+                    val details = info?.detailedThreadInfo
+                    if (details != null && details.tid == tid && details.fid == fid && details.status and 32 != 0 &&
+                        details.authorId > 0 && info.member_uid > 0 && info.member_uid == user?.uid &&
+                        info.member_uid != details.authorId && formHash == info.formHash) {
+                        postAdapter.getPosts().firstOrNull {
+                            it.first && it.tid == tid && !it.anonymous && it.pid > 0 && it.authorId == details.authorId
+                        }?.let { tag(ReplyNotice.Owner::class.java, ReplyNotice.Owner(it.pid)) }
+                    }
+                }
                 .build()
         val mHandler = Handler(Looper.getMainLooper())
         // UI Change
@@ -1403,12 +1419,12 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
         postAdapter.clearList()
     }
 
-    private fun postReplyToSomeoneInThread(replyPid: Int, message: String, noticeAuthorMsg: String) {
+    private fun postReplyToSomeoneInThread(replyPid: Int, message: String, noticeAuthorMsg: String, challenge: SecurityAnswer?) {
         // remove noticeAuthorMsg <>
         var noticeAuthorMsg = noticeAuthorMsg
         noticeAuthorMsg = noticeAuthorMsg.replace("<.*>".toRegex(), "")
         val df = DateFormat.getDateTimeInstance(DateFormat.DEFAULT, DateFormat.FULL, Locale.getDefault())
-        val publishAtString = df.format(selectedThreadComment!!.publishAt)
+        val publishAtString = selectedThreadComment?.publishAt?.let(df::format).orEmpty()
         val MAX_CHAR_LENGTH = 300
         val trimEnd = Math.min(MAX_CHAR_LENGTH, noticeAuthorMsg.length)
         // not to trim
@@ -1465,9 +1481,10 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
                 }
             }
         }
+        challenge?.addTo(formBodyBuilder, discuz!!.charset)
         val formBody = formBodyBuilder.build()
         val request = Request.Builder()
-                .url(URLUtils.getReplyThreadUrl(fid, tid))
+                .url(discuz!!.base_url.trimEnd('/') + "/api/mobile/index.php?version=5&module=sendreply&fid=$fid&tid=$tid")
                 .post(formBody)
                 .build()
         binding.bbsThreadDetailCommentButton.setText(R.string.bbs_commentting)
@@ -1705,6 +1722,12 @@ class ThreadActivity : BaseStatusActivity(), OnSmileyPressedInteraction,
             menuInflater.inflate(R.menu.bbs_incognitive_thread_nav_menu, menu)
         } else {
             menuInflater.inflate(R.menu.bbs_thread_nav_menu, menu)
+            if (tid > 0) {
+                menu.add(if (zh) "加入淘帖专辑" else "Add to collection").setOnMenuItemClickListener {
+                    chooseAlbum(discuz!!, user!!, tid)
+                    true
+                }
+            }
             val author = threadDetailViewModel.threadPostResultMutableLiveData.value?.threadPostVariables?.detailedThreadInfo?.authorId
             if (author == user?.uid && tid > 0) {
                 menu.add(if (resources.configuration.locales[0].language == "zh") "回帖提醒" else "Reply alerts")

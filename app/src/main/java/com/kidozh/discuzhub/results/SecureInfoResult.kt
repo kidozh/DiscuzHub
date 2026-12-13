@@ -15,6 +15,9 @@ class SecureInfoResult : BaseResult() {
         @JsonProperty("sechash")
         var secHash: String = ""
 
+        @JsonProperty("secqaa")
+        var question: String? = null
+
         @JvmField
         @JsonProperty("seccode")
         var secCodeURL: String = ""

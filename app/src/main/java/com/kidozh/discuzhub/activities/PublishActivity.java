@@ -601,7 +601,8 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
     }
 
     @Override
-    public void onPositveBtnClicked() {
+    public void onPositveBtnClicked(boolean notify) {
+        receiveReplies = notify;
         submitOnce();
     }
 
@@ -1114,14 +1115,24 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
 
 
     private boolean submitting;
+    private boolean receiveReplies = true;
 
     private void submitOnce() {
         if (submitting) return;
-        submitting = true;
-        new publishThreadTask().execute();
+        SecureInfoResult verification = postThreadViewModel.getSecureInfoResultMutableLiveData().getValue();
+        com.kidozh.discuzhub.hub.SecurityAnswer.prompt(this, verification, answer -> {
+            if (submitting || verification != postThreadViewModel.getSecureInfoResultMutableLiveData().getValue()) return;
+            submitting = true;
+            new publishThreadTask(answer).execute();
+        });
     }
 
     private class publishThreadTask extends AsyncTask<Void,Void,String>{
+        private final com.kidozh.discuzhub.hub.SecurityAnswer challenge;
+
+        publishThreadTask(com.kidozh.discuzhub.hub.SecurityAnswer challenge) {
+            this.challenge = challenge;
+        }
         String publishThreadApiUrl;
         Request request;
 
@@ -1154,7 +1165,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             }
             if(!isAPostReply()){
                 formBody.add("topicsubmit", "yes");
-                formBody.add("allownoticeauthor", "1");
+                formBody.add("allownoticeauthor", receiveReplies ? "1" : "0");
             }
 
             // encoding
@@ -1265,7 +1276,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
                 ;
             }
 
-            // captcha
+            if (challenge != null) challenge.addTo(formBody, discuz.charset);
             if(needCaptcha()){
                 SecureInfoResult secureInfoResult = postThreadViewModel.getSecureInfoResultMutableLiveData().getValue();
                 if(secureInfoResult !=null){
@@ -1397,7 +1408,7 @@ public class PublishActivity extends BaseStatusActivity implements View.OnClickL
             if(checkIfThreadCanBePosted()){
                 // ensure whether user is agreed to publish
                 if(!isAPostReply()){
-                    PostThreadConfirmDialogFragment fragment = new PostThreadConfirmDialogFragment(postThreadViewModel);
+                    PostThreadConfirmDialogFragment fragment = new PostThreadConfirmDialogFragment();
                     fragment.show(getSupportFragmentManager(),PostThreadConfirmDialogFragment.class.getSimpleName());
                 }
                 else {

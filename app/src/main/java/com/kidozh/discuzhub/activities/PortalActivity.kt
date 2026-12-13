@@ -20,7 +20,10 @@ import com.kidozh.discuzhub.utilities.ConstUtils
 import com.kidozh.discuzhub.utilities.URLUtils
 import com.kidozh.discuzhub.viewModels.PortalViewModel
 
-class PortalActivity : AppCompatActivity() {
+/** A separate target keeps notification taps from just resuming the launcher task. */
+class ForumAlertActivity : PortalActivity()
+
+open class PortalActivity : AppCompatActivity() {
     val TAG = PortalActivity::class.simpleName
     lateinit var binding:ActivityPortalBinding
     lateinit var model: PortalViewModel
@@ -29,6 +32,7 @@ class PortalActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (BuildConfig.BUILD_TYPE in setOf("debug", "release")) {
+            if (this !is ForumAlertActivity) intent.removeExtra("monitorSite")
             enableEdgeToEdge()
             setContent { Hub(this) }
             return

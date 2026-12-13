@@ -93,7 +93,7 @@ private fun MonitorSetting(session: Session, replies: Boolean) {
     }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { change(it) }
     ListItem(headlineContent = { Text(if (replies) words("回复与互动", "Replies and mentions") else words("论坛新主题", "New threads")) },
-        supportingContent = { Text(words("首次检查只记录当前状态，后台提醒可能延迟。", "Checks start with a silent baseline. Delivery may be delayed.")) },
+        supportingContent = { Text(words("首次检查不提醒。前台每分钟检查，后台约每 15 分钟检查，可能延迟。", "Silent first check, then every minute while open. Background checks run about every 15 minutes and may be delayed.")) },
         trailingContent = {
             Switch(enabled, {
                 if (it && Build.VERSION.SDK_INT >= 33) request.launch(Manifest.permission.POST_NOTIFICATIONS)
