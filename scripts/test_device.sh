@@ -2,9 +2,17 @@
 # Exercise the same debug APKs produced by the build job, without production credentials.
 set -euo pipefail
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 image='system-images;android-35;google_apis;x86_64'
 sdkmanager 'emulator' 'platform-tools' "$image"
-echo no | avdmanager create avd -n hub_test -k "$image" -f
+echo no | avdmanager create avd -n hub_test -k "$image" -f --path "$ANDROID_AVD_HOME/hub_test.avd"
+if [[ ! -s "$ANDROID_AVD_HOME/hub_test.ini" ]]; then
+  test -s "$ANDROID_AVD_HOME/hub_test.avd/config.ini"
+  printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/hub_test.avd" >"$ANDROID_AVD_HOME/hub_test.ini"
+fi
+emulator -list-avds | grep -Fx hub_test
 sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 emulator -avd hub_test -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/hub-emulator.log" 2>&1 &
 pid=$!
