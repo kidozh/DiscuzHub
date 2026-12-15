@@ -1,5 +1,7 @@
 # DiscuzHub
 
+[F-Droid 版构建说明](docs/fdroid.md)。使用 `./gradlew -Pfdroid :app:assembleRelease`，保留本机通知，移除 Firebase 推送、ML Kit 翻译及本机 AI。
+
 Discuz! X 原生 Android 客户端。6.3 使用 Kotlin 和 Jetpack Compose 构建首页，保留原生帖子阅读器、编辑器和 Room 本地数据。包名为 `com.kidozh.discuzhub`，支持 Android 8.0 及以上。
 
 使用 JDK 17 和 Android SDK 37，执行 `./gradlew testDebugUnitTest assembleDebug` 构建调试版，执行 `node --test test/*.mjs` 测试商店提交流程。参见[构建和发布指南](docs/release.md)与[更新说明](docs/releases/6.3.md)。

@@ -24,6 +24,7 @@ import com.bumptech.glide.integration.okhttp3.OkHttpUrlLoader
 import com.bumptech.glide.load.model.GlideUrl
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.kidozh.discuzhub.R
+import com.kidozh.discuzhub.hub.pushRegistration
 import com.kidozh.discuzhub.activities.ui.BlankBBSFragment.BlankBBSFragment
 import com.kidozh.discuzhub.activities.ui.DashBoard.DashBoardFragment
 import com.kidozh.discuzhub.activities.ui.HotThreads.HotThreadsFragment
@@ -348,7 +349,7 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
                     viewHistory,
                     shortCutItem,
                     searchItem,
-                    pushNotification,
+                    *if (pushRegistration != null) arrayOf(pushNotification) else emptyArray(),
                     DividerDrawerItem(),
                     settingItem,
                     aboutItem
@@ -565,7 +566,7 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
                     FUNC_PUSH_SERVICE -> {
                         val forumInfo = viewModel.currentBBSInformationMutableLiveData.value
                         val userBriefInfo = viewModel.currentForumUserBriefInfoMutableLiveData.value
-                        val intent = Intent(activity, PushTokenActivity::class.java)
+                        val intent = Intent(activity, pushRegistration ?: return@label false)
                         intent.putExtra(ConstUtils.PASS_BBS_ENTITY_KEY, forumInfo)
                         intent.putExtra(ConstUtils.PASS_BBS_USER_KEY, userBriefInfo)
                         startActivity(intent)

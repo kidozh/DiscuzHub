@@ -12,6 +12,32 @@ permissions:
   contents: read
 
 jobs:
+  fdroid:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Assemble without Google sources, configuration or signing credentials
+        run: |
+          set -euo pipefail
+          rm -r app/src/google app/google-services.json
+          ./gradlew -Pfdroid :app:assembleRelease
+          ./gradlew -Pfdroid :app:dependencies --configuration releaseRuntimeClasspath > dependencies.txt
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" > badging.txt
+          grep -F "package: name='com.kidozh.discuzhub.fdroid'" badging.txt
+          python3 scripts/verify_fdroid.py "$apk" dependencies.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DiscuzHub-fdroid-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
   build:
     if: github.event_name != 'release'
     runs-on: ubuntu-latest

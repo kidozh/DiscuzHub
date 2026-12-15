@@ -1,5 +1,7 @@
 # DiscuzHub
 
+[Build the F-Droid edition](docs/fdroid.md) with `./gradlew -Pfdroid :app:assembleRelease`. It keeps local notifications and omits Firebase push, ML Kit translation and on-device AI.
+
 Native Android client for Discuz! X. The 6.3 dashboard uses Kotlin and Jetpack Compose. The thread reader, editor and account tools retain Android Views and Room. This application uses `com.kidozh.discuzhub` and requires Android 8.0 or later.
 
 Use JDK 17 and Android SDK 37. Run `./gradlew testDebugUnitTest assembleDebug` for a local build and `node --test test/*.mjs` for the Play submission tests. [Release and signing guide](docs/release.md) · [Current release notes](docs/releases/6.3.md).

@@ -78,7 +78,9 @@ fun Tools(session: Session) {
             MonitorSetting(session, false)
             if (user != null) {
                 MonitorSetting(session, true)
-                Tool(words("注册论坛实时推送", "Register forum push")) { session.start(PushTokenActivity::class.java) }
+                pushRegistration?.let { screen ->
+                    Tool(words("注册论坛实时推送", "Register forum push")) { session.start(screen) }
+                }
             }
             HorizontalDivider()
             Heading(words("管理", "Manage"))
