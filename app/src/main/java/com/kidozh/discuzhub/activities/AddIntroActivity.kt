@@ -12,10 +12,8 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.kidozh.discuzhub.R
-import com.kidozh.discuzhub.activities.AddIntroActivity
 import com.kidozh.discuzhub.adapter.UrlSuggestionAdapter
 import com.kidozh.discuzhub.adapter.UrlSuggestionAdapter.OnClickSuggestionListener
-import com.kidozh.discuzhub.database.DiscuzDatabase
 import com.kidozh.discuzhub.databinding.ActivityBbsAddIntroBinding
 import com.kidozh.discuzhub.entities.Discuz
 import com.kidozh.discuzhub.entities.SuggestURLInfo
@@ -24,8 +22,7 @@ import com.kidozh.discuzhub.utilities.AnimationUtils.getRecyclerviewAnimation
 import com.kidozh.discuzhub.utilities.VibrateUtils
 import com.kidozh.discuzhub.viewModels.AddBBSViewModel
 import es.dmoral.toasty.Toasty
-import java.net.MalformedURLException
-import java.net.URL
+import com.kidozh.discuzhub.utilities.ForumAddress
 
 class AddIntroActivity : BaseStatusActivity(), OnClickSuggestionListener {
     var adapter: UrlSuggestionAdapter = UrlSuggestionAdapter()
@@ -58,16 +55,11 @@ class AddIntroActivity : BaseStatusActivity(), OnClickSuggestionListener {
         binding!!.bbsAddIntroRecyclerview.setHasFixedSize(true)
         binding!!.bbsAddIntroRecyclerview.adapter = getAnimatedAdapter(this, adapter)
         binding!!.bbsAddIntroRecyclerview.itemAnimator = getRecyclerviewAnimation(this)
-        // add examples
-        val suggestURLInfoList: MutableList<SuggestURLInfo> = ArrayList()
-        suggestURLInfoList.add(SuggestURLInfo("https://www.dismall.com", getString(R.string.bbs_url_example_discuz_support), true))
-        suggestURLInfoList.add(SuggestURLInfo("https://keylol.com", getString(R.string.bbs_url_example_keylol), true))
-        suggestURLInfoList.add(SuggestURLInfo("https://bbs.qzzn.com", getString(R.string.bbs_url_example_qzzn), true))
-        adapter.setSuggestURLInfoList(suggestURLInfoList)
     }
 
     private fun bindViewModel() {
         viewModel.currentURLLiveData.observe(this) { s -> // need to analyze the URL
+            hasSubmitAutoVerify = false
             val suggestURLInfos = getSuggestedURLList(s)
             adapter.setSuggestURLInfoList(suggestURLInfos)
         }
@@ -85,80 +77,39 @@ class AddIntroActivity : BaseStatusActivity(), OnClickSuggestionListener {
         }
         viewModel.verifiedBBS.observe(this, Observer { bbsInformation: Discuz? ->
             if (bbsInformation != null) {
-                Thread {
-                    DiscuzDatabase
-                            .getInstance(this)
-                            .forumInformationDao.insert(bbsInformation)
-                }.start()
                 Toasty.success(this,
                         getString(R.string.add_a_bbs_successfully, bbsInformation.site_name),
                         Toast.LENGTH_SHORT).show()
                 finishAfterTransition()
             }
         })
-        viewModel.errorMessageMutableLiveData.observe(this) { it ->
-            if (it != null) {
-                Toasty.error(
-                    this,
-                    getString(R.string.discuz_api_message_template, it.key, it.content),
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-
-        }
     }
 
     private fun getSuggestedURLList(urlString: String): List<SuggestURLInfo> {
-        val suggestURLInfoList: MutableList<SuggestURLInfo> = ArrayList()
-        if (urlString == "") {
-            suggestURLInfoList.add(SuggestURLInfo("https://www.dismall.com", getString(R.string.bbs_url_example_discuz_support), true))
-            suggestURLInfoList.add(SuggestURLInfo("https://keylol.com", getString(R.string.bbs_url_example_keylol), true))
-            suggestURLInfoList.add(SuggestURLInfo("https://bbs.qzzn.com", getString(R.string.bbs_url_example_qzzn), true))
-        } else {
-            // add url
-            try {
-                URL(urlString)
-                val splitString = urlString.split("/").toTypedArray()
-                if (splitString.size >= 3) {
-                    var pathPrefix = splitString[0] + "/" + splitString[1] + "/" + splitString[2]
-                    suggestURLInfoList.add(SuggestURLInfo(pathPrefix, getString(R.string.bbs_url_suggestion_host), false))
-                    for (i in 3 until splitString.size) {
-                        pathPrefix += "/" + splitString[i]
-                        suggestURLInfoList.add(SuggestURLInfo(pathPrefix, getString(R.string.bbs_url_suggestion_level, i - 2), false))
-                    }
-                }
-            } catch (e: Exception) {
-                suggestURLInfoList.add(SuggestURLInfo("https://www.dismall.com", getString(R.string.bbs_url_example_discuz_support), true))
-                suggestURLInfoList.add(SuggestURLInfo("https://keylol.com", getString(R.string.bbs_url_example_keylol), true))
-                suggestURLInfoList.add(SuggestURLInfo("https://bbs.qzzn.com", getString(R.string.bbs_url_example_qzzn), true))
-            }
-        }
-        return suggestURLInfoList
+        if (urlString.isBlank()) return listOf(
+            SuggestURLInfo("https://www.dismall.com", getString(R.string.bbs_url_example_discuz_support), true),
+            SuggestURLInfo("https://keylol.com", getString(R.string.bbs_url_example_keylol), true),
+            SuggestURLInfo("https://bbs.qzzn.com", getString(R.string.bbs_url_example_qzzn), true)
+        )
+        val base = ForumAddress.base(urlString) ?: return emptyList()
+        val host = base.substringAfter("://").substringBefore('/')
+        if ('.' !in host && ':' !in host && host != "localhost") return emptyList()
+        return listOf(SuggestURLInfo(base, getString(R.string.bbs_url_suggestion_host), false))
     }
 
     private fun configureUrlEditText() {
         binding!!.bbsAddIntroUrlEdittext.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                // need to post data
-                viewModel.currentURLLiveData.value = s.toString()
+                viewModel.updateInput(s.toString())
             }
 
             override fun afterTextChanged(s: Editable) {}
         })
-        binding!!.autoAddBbs.setOnCheckedChangeListener { _, isChecked: Boolean -> viewModel.autoVerifyURLLiveData.postValue(isChecked) }
     }
 
     private fun configureContinueBtn() {
-        binding!!.bbsAddIntroContinueButton.setOnClickListener {
-            val urlString = binding!!.bbsAddIntroUrlEdittext.text.toString()
-            try {
-
-                viewModel.verifyURL()
-            } catch (e: MalformedURLException) {
-                Toasty.warning(application, getString(R.string.add_bbs_url_failed, urlString), Toast.LENGTH_LONG).show()
-            }
-        }
+        binding!!.bbsAddIntroContinueButton.setOnClickListener { viewModel.verifyURL() }
     }
 
     override fun onClickSuggestion(suggestURLInfo: SuggestURLInfo) {
@@ -171,17 +122,10 @@ class AddIntroActivity : BaseStatusActivity(), OnClickSuggestionListener {
 
     var hasSubmitAutoVerify = false
     override fun onURLVerified(base_url: String) {
-        val autoCheck = viewModel.autoVerifyURLLiveData.value!!
-        if (!hasSubmitAutoVerify && autoCheck) {
+        if (!hasSubmitAutoVerify && binding!!.autoAddBbs.isChecked &&
+            base_url == ForumAddress.base(viewModel.currentURLLiveData.value.orEmpty())) {
             hasSubmitAutoVerify = true
-            // only implement when auto check is on
-            // not triggering url
-            viewModel.currentURLLiveData.postValue(base_url)
             viewModel.verifyURL()
         }
-    }
-
-    companion object {
-        private val TAG = AddIntroActivity::class.java.simpleName
     }
 }

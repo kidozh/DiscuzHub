@@ -115,10 +115,6 @@ interface DiscuzApiService {
     @get:GET("$DISCUZ_API_PATH?version=4&module=check")
     val checkResult: Call<AddCheckResult>
 
-    @FormUrlEncoded
-    @POST("$DISCUZ_API_PATH?version=4&module=login")
-    fun loginCall(@FieldMap options: HashMap<String, String>): Call<LoginResult>
-
     @GET("$DISCUZ_API_PATH?version=4&module=newthreads&limit=20")
     fun newThreadsResult(
         @Query("fids") fids: String,

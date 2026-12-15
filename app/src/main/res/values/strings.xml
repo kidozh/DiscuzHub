@@ -432,7 +432,6 @@
     <string name="bbs_add_intro_suggestion">Suggestions</string>
     <string name="bbs_add_intro_continue">Continue</string>
     <string name="bbs_url_example_npubbs">NPU BBS</string>
-    <string name="bbs_url_example_mcbbs">Minecraft CHN BBS</string>
     <string name="bbs_url_example_keylol">Keylol</string>
     <string name="bbs_url_example_1point3acres">1 Point 3 Acres</string>
     <string name="bbs_url_example_discuz_support">Discuz! Tech Support</string>
@@ -944,4 +943,6 @@
     <string name="dhpush_discuz_reply_thread_channel_description">Receive update from replied message</string>
     <string name="dhpush_reply_thread">%1$s replies to your thread %2$s</string>
 
+    <string name="login_unknown_response">The forum did not confirm your login. Try signing in with the web page.</string>
+    <string name="forum_save_failed">Could not save this forum. Please try again.</string>
 </resources>

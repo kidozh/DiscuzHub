@@ -370,7 +370,6 @@
     <string name="bbs_add_intro_suggestion">输入建议</string>
     <string name="bbs_add_intro_continue">继续</string>
     <string name="bbs_url_example_npubbs">西工大三航四方（需校园网）</string>
-    <string name="bbs_url_example_mcbbs">我的世界中文论坛</string>
     <string name="bbs_url_example_keylol">其乐</string>
     <string name="bbs_url_example_1point3acres">一亩三分地</string>
     <string name="bbs_url_example_discuz_support">Discuz!技术支持</string>
@@ -814,4 +813,6 @@
     <string name="dhpush_discuz_reply_thread_channel_description">获得回复帖子的消息通知</string>
     <string name="dhpush_reply_thread">%1$s 回帖了 %2$s</string>
 
+    <string name="login_unknown_response">论坛没有返回有效的登录信息，请尝试网页登录。</string>
+    <string name="forum_save_failed">无法保存论坛，请重试。</string>
 </resources>

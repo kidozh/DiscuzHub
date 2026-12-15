@@ -130,6 +130,7 @@ class LoginActivity : BaseStatusActivity() {
     }
 
     fun bindViewModel() {
+        viewModel!!.pending.observe(this) { binding.loginBbsLoginButton.isEnabled = !it }
         viewModel!!.errorMessage.observe(this, { errorMessage: ErrorMessage? ->
             if (errorMessage != null) {
                 Toasty.error(
@@ -211,25 +212,10 @@ class LoginActivity : BaseStatusActivity() {
                     val key = loginMessage.key
                     if (key == "login_succeed") {
                         val user = loginResult.variables.userBriefInfo
-                        user.belongedBBSID = discuz!!.id
-                        user.id = user.id
-                        Toasty.success(
-                            this,
-                            getString(
-                                R.string.discuz_api_message_template,
-                                loginMessage.key,
-                                loginMessage.content
-                            ),
-                            Toast.LENGTH_LONG
-                        ).show()
                         saveUserToDatabase(user, client, discuz!!.base_url)
                     } else {
                         // refresh the captcha
                         viewModel!!.loadSecureInfo()
-                        if (key == "login_seccheck2" || key == "login_seccheck") {
-                            // need captcha
-                            viewModel!!.loadSecureInfo()
-                        }
                         Toasty.error(
                             this,
                             getString(
@@ -285,7 +271,6 @@ class LoginActivity : BaseStatusActivity() {
                     com.kidozh.discuzhub.hub.SecurityAnswer.prompt(this, secureInfoResult) { challenge ->
                         if (secureInfoResult !== viewModel!!.secureInfoResultMutableLiveData.value) return@prompt
                         viewModel!!.login(
-                            client,
                             account, password,
                             binding.loginBbsSecurityQuestionSpinner.selectedItemPosition,
                             binding.loginBbsSecurityAnswerEditText.text.toString(),
@@ -329,8 +314,7 @@ class LoginActivity : BaseStatusActivity() {
         val intent = intent
         discuz = intent.getSerializableExtra(ConstUtils.PASS_BBS_ENTITY_KEY) as Discuz
         user = intent.getSerializableExtra(ConstUtils.PASS_BBS_USER_KEY) as User?
-        client = NetworkUtils.getPreferredClientWithCookieJar(this)
-        viewModel!!.setInfo(discuz!!, user, client)
+        client = viewModel!!.configure(discuz!!)
         if (discuz == null) {
             finishAfterTransition()
         } else {

@@ -6,7 +6,6 @@ import androidx.lifecycle.MutableLiveData
 import com.kidozh.discuzhub.R
 import com.kidozh.discuzhub.entities.Discuz
 import com.kidozh.discuzhub.entities.ErrorMessage
-import com.kidozh.discuzhub.entities.User
 import com.kidozh.discuzhub.results.LoginResult
 import com.kidozh.discuzhub.results.SecureInfoResult
 import com.kidozh.discuzhub.services.DiscuzApiService
@@ -15,28 +14,35 @@ import okhttp3.OkHttpClient
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
-import retrofit2.Retrofit
+import androidx.lifecycle.viewModelScope
+import com.kidozh.discuzhub.hub.forumLogin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 
 class LoginViewModel(application: Application) : AndroidViewModel(application) {
-    private val TAG = LoginViewModel::class.simpleName
-    var secureInfoResultMutableLiveData = MutableLiveData<SecureInfoResult?>(null)
-    var loginResultMutableLiveData : MutableLiveData<LoginResult?> = MutableLiveData(null)
-    var errorMessage: MutableLiveData<ErrorMessage?> = MutableLiveData(null)
-    lateinit var bbsInfo: Discuz
-    lateinit var client: OkHttpClient
-    var user: User? = null
-    lateinit var retrofit:Retrofit
-    lateinit var service: DiscuzApiService
+    val secureInfoResultMutableLiveData = MutableLiveData<SecureInfoResult?>()
+    val loginResultMutableLiveData = MutableLiveData<LoginResult?>()
+    val errorMessage = MutableLiveData<ErrorMessage?>()
+    val pending = MutableLiveData(false)
+    private lateinit var site: Discuz
+    private lateinit var client: OkHttpClient
+    private lateinit var service: DiscuzApiService
 
+    fun configure(bbs: Discuz): OkHttpClient {
+        if (!::client.isInitialized) {
+            site = bbs
+            client = NetworkUtils.getPreferredClientWithCookieJar(getApplication())
+            service = NetworkUtils.getRetrofitInstance(site.base_url, client).create(DiscuzApiService::class.java)
+            loadSecureInfo()
+        }
+        return client
+    }
 
-    fun setInfo(bbsInfo: Discuz, user: User?, client: OkHttpClient){
-        this.bbsInfo = bbsInfo
-        this.user = user
-        this.client = client
-        retrofit  = NetworkUtils.getRetrofitInstance(bbsInfo.base_url, client)
-        service = retrofit.create(DiscuzApiService::class.java)
-        loadSecureInfo()
-
+    private fun invalidResponse() {
+        val app = getApplication<Application>()
+        errorMessage.value = ErrorMessage(app.getString(R.string.bbs_login), app.getString(R.string.login_unknown_response))
     }
 
     fun loadSecureInfo(){
@@ -45,7 +51,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             override fun onResponse(call: Call<SecureInfoResult>, response: Response<SecureInfoResult>) {
                 if (response.isSuccessful) {
                     val result = response.body()
-                    secureInfoResultMutableLiveData.postValue(result)
+                    if (result == null) invalidResponse() else secureInfoResultMutableLiveData.value = result
                 } else {
                     errorMessage.postValue(ErrorMessage(response.code().toString(),
                             getApplication<Application>().getString(R.string.discuz_network_unsuccessful, response.message())))
@@ -53,21 +59,16 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             override fun onFailure(call: Call<SecureInfoResult>, t: Throwable) {
-                errorMessage.postValue(ErrorMessage(
-                        getApplication<Application>().getString(R.string.discuz_network_failure_template),
-                        if (t.localizedMessage == null) t.toString() else t.localizedMessage
-                ))
+                if (!call.isCanceled) invalidResponse()
             }
-
         })
     }
 
-    fun login(client: OkHttpClient,
-              account:String, password:String,
+    fun login(account:String, password:String,
               securityQuestionId: Int, securityAnswer: String,
               securityHash:String?, captcha:String, challenge: com.kidozh.discuzhub.hub.SecurityAnswer? = null) {
-        retrofit  = NetworkUtils.getRetrofitInstance(bbsInfo.base_url, client)
-        service = retrofit.create(DiscuzApiService::class.java)
+        if (pending.value == true) return
+        pending.value = true
         val options:HashMap<String,String> = hashMapOf(
                 "loginfield" to "username",
                 "username" to account,
@@ -91,25 +92,17 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             options["seccodeverify"] = captcha
         }
 
-        val loginCall = service.loginCall(options)
-        loginCall.enqueue(object :Callback<LoginResult>{
-            override fun onResponse(call: Call<LoginResult>, response: Response<LoginResult>) {
-                if (response.isSuccessful) {
-                    val result = response.body()
-                    loginResultMutableLiveData.postValue(result)
-                } else {
-                    errorMessage.postValue(ErrorMessage(response.code().toString(),
-                            getApplication<Application>().getString(R.string.discuz_network_unsuccessful, response.message())))
-                }
+        viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { forumLogin(site.base_url, client, options) }
+                if (result == null) invalidResponse() else loginResultMutableLiveData.value = result
+            } catch (_: IOException) {
+                val app = getApplication<Application>()
+                errorMessage.value = ErrorMessage(app.getString(R.string.bbs_login),
+                    app.getString(R.string.discuz_network_failure_template))
+            } finally {
+                pending.value = false
             }
-
-            override fun onFailure(call: Call<LoginResult>, t: Throwable) {
-                errorMessage.postValue(ErrorMessage(
-                        getApplication<Application>().getString(R.string.discuz_network_failure_template),
-                        if (t.localizedMessage == null) t.toString() else t.localizedMessage
-                ))
-            }
-
-        })
+        }
     }
 }

@@ -16,11 +16,9 @@ import com.kidozh.discuzhub.R;
 import com.kidozh.discuzhub.entities.SuggestURLInfo;
 import com.kidozh.discuzhub.results.AddCheckResult;
 import com.kidozh.discuzhub.utilities.bbsParseUtils;
-import com.kidozh.discuzhub.utilities.URLUtils;
 import com.kidozh.discuzhub.utilities.NetworkUtils;
 
 import java.io.IOException;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -69,6 +67,8 @@ public class UrlSuggestionAdapter extends RecyclerView.Adapter<UrlSuggestionAdap
     @Override
     public void onBindViewHolder(@NonNull IntroSuggestionViewHolder holder, int position) {
         SuggestURLInfo suggestURLInfo = suggestURLInfoList.get(position);
+        if (holder.request != null) holder.request.cancel();
+        holder.request = null;
         holder.urlTextview.setText(suggestURLInfo.url);
         holder.descriptionTextview.setText(suggestURLInfo.name);
         holder.urlSuggestionCardview.setOnClickListener(new View.OnClickListener() {
@@ -105,13 +105,11 @@ public class UrlSuggestionAdapter extends RecyclerView.Adapter<UrlSuggestionAdap
     private void queryBBSInfo(String base_url, IntroSuggestionViewHolder holder){
         holder.checkProgressbar.setVisibility(View.VISIBLE);
         holder.suggestionOKIcon.setVisibility(View.GONE);
-        URLUtils.setBaseUrl(base_url);
-        String query_url = URLUtils.getBBSForumInformationUrl();
+        String query_url = base_url + "/api/mobile/index.php?version=4&module=check";
         // judge the url
         OkHttpClient client = NetworkUtils.getPreferredClient(context);
         Request request;
         try{
-            URL url = new URL(query_url);
             request = new Request.Builder().url(query_url).build();
 
         }
@@ -119,74 +117,44 @@ public class UrlSuggestionAdapter extends RecyclerView.Adapter<UrlSuggestionAdap
             holder.checkProgressbar.setVisibility(View.GONE);
             holder.suggestionOKIcon.setVisibility(View.VISIBLE);
             holder.suggestionOKIcon.setImageDrawable(context.getDrawable(R.drawable.ic_suggestion_check_error_outline_24px));
-            e.printStackTrace();
             return ;
         }
-        Call call = client.newCall(request);
-
-        call.enqueue(new Callback() {
-
-            @Override
-            public void onFailure(Call call, IOException e) {
-                e.printStackTrace();
-                holder.checkProgressbar.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        holder.checkProgressbar.setVisibility(View.GONE);
-                        holder.suggestionOKIcon.setVisibility(View.VISIBLE);
-                        holder.suggestionOKIcon.setImageDrawable(context.getDrawable(R.drawable.ic_suggestion_check_error_outline_24px));
-                    }
+        holder.request = client.newCall(request);
+        holder.request.enqueue(new Callback() {
+            private void update(Call call, boolean valid) {
+                holder.checkProgressbar.post(() -> {
+                    if (call != holder.request || call.isCanceled() || holder.getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;
+                    holder.checkProgressbar.setVisibility(View.GONE);
+                    holder.suggestionOKIcon.setVisibility(View.VISIBLE);
+                    holder.suggestionOKIcon.setImageResource(valid ? R.drawable.ic_suggestion_check_circle_outline_24px
+                            : R.drawable.ic_suggestion_check_error_outline_24px);
+                    if (valid && mListener != null) mListener.onURLVerified(base_url);
                 });
-
-
             }
 
-            @Override
-            public void onResponse(Call call, Response response) throws IOException {
-                String s;
-                if(response.isSuccessful() && response.body()!=null){
-                    s = response.body().string();
-                    AddCheckResult checkResult = bbsParseUtils.parseCheckInfoResult(s);
-                    if(checkResult != null && !checkResult.getSiteName().equals("")){
-                        holder.checkProgressbar.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                holder.checkProgressbar.setVisibility(View.GONE);
-                                holder.suggestionOKIcon.setVisibility(View.VISIBLE);
-                                holder.suggestionOKIcon.setImageDrawable(context.getDrawable(R.drawable.ic_suggestion_check_circle_outline_24px));
-                                if(mListener!=null){
-                                    mListener.onURLVerified(base_url);
-                                }
-                            }
-                        });
-                    }
-                    else {
-                        holder.checkProgressbar.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                holder.checkProgressbar.setVisibility(View.GONE);
-                                holder.suggestionOKIcon.setVisibility(View.VISIBLE);
-                                holder.suggestionOKIcon.setImageDrawable(context.getDrawable(R.drawable.ic_suggestion_check_error_outline_24px));
-                            }
-                        });
-                    }
-                }
-                else {
-                    holder.checkProgressbar.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            holder.checkProgressbar.setVisibility(View.GONE);
-                            holder.suggestionOKIcon.setVisibility(View.VISIBLE);
-                            holder.suggestionOKIcon.setImageDrawable(context.getDrawable(R.drawable.ic_suggestion_check_error_outline_24px));
-                        }
-                    });
+            @Override public void onFailure(Call call, IOException error) { update(call, false); }
+
+            @Override public void onResponse(Call call, Response response) {
+                try (Response result = response) {
+                    AddCheckResult check = result.isSuccessful() && result.body() != null
+                            ? bbsParseUtils.parseCheckInfoResult(result.body().string()) : null;
+                    update(call, check != null && !check.getSiteName().isEmpty());
+                } catch (IOException | RuntimeException error) {
+                    update(call, false);
                 }
             }
         });
     }
 
+    @Override public void onViewRecycled(@NonNull IntroSuggestionViewHolder holder) {
+        if (holder.request != null) holder.request.cancel();
+        holder.request = null;
+        super.onViewRecycled(holder);
+    }
+
     public static class IntroSuggestionViewHolder extends RecyclerView.ViewHolder{
         
+        Call request;
         CardView urlSuggestionCardview;
         TextView urlTextview;
         TextView descriptionTextview;

@@ -1,96 +1,72 @@
 package com.kidozh.discuzhub.viewModels
 
 import android.app.Application
-import android.util.Patterns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.viewModelScope
 import com.kidozh.discuzhub.R
+import com.kidozh.discuzhub.database.DiscuzDatabase
 import com.kidozh.discuzhub.entities.Discuz
-import com.kidozh.discuzhub.entities.ErrorMessage
-import com.kidozh.discuzhub.results.AddCheckResult
 import com.kidozh.discuzhub.services.DiscuzApiService
+import com.kidozh.discuzhub.utilities.ForumAddress
 import com.kidozh.discuzhub.utilities.NetworkUtils
-import com.kidozh.discuzhub.utilities.URLUtils
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import kotlinx.coroutines.*
+import retrofit2.awaitResponse
 
+class AddBBSViewModel(private val app: Application) : AndroidViewModel(app) {
+    val currentURLLiveData = MutableLiveData("")
+    val errorTextLiveData = MutableLiveData<String>()
+    val isLoadingLiveData = MutableLiveData(false)
+    val verifiedBBS = MutableLiveData<Discuz>()
+    private var pending: Job? = null
 
-class AddBBSViewModel(application: Application) : AndroidViewModel(application) {
-    @JvmField
-    var currentURLLiveData: MutableLiveData<String> = MutableLiveData("")
+    fun updateInput(text: String) {
+        if (text == currentURLLiveData.value) return
+        pending?.cancel()
+        isLoadingLiveData.value = false
+        currentURLLiveData.value = text
+    }
 
-    @JvmField
-    var errorTextLiveData: MutableLiveData<String> = MutableLiveData("")
-    var errorMessageMutableLiveData: MutableLiveData<ErrorMessage?> = MutableLiveData(null)
-
-    @JvmField
-    var isLoadingLiveData: MutableLiveData<Boolean> = MutableLiveData(false)
-
-    @JvmField
-    var autoVerifyURLLiveData: MutableLiveData<Boolean> = MutableLiveData(true)
-
-    @JvmField
-    var verifiedBBS = MutableLiveData<Discuz?>(null)
     fun verifyURL() {
-
-        var base_url = currentURLLiveData.value ?: return
-
-        if(Patterns.WEB_URL.matcher(base_url).matches()){
-            if(!base_url.startsWith("http://") && !base_url.startsWith("https://") ){
-                base_url = "https://${base_url}"
+        if (pending?.isActive == true) return
+        val base = ForumAddress.base(currentURLLiveData.value.orEmpty())
+        if (base == null) {
+            errorTextLiveData.value = app.getString(R.string.bbs_base_url_invalid)
+            return
+        }
+        pending = viewModelScope.launch {
+            isLoadingLiveData.value = true
+            try {
+                val api = NetworkUtils.getRetrofitInstance(base, NetworkUtils.getPreferredClient(app))
+                    .create(DiscuzApiService::class.java)
+                val response = api.checkResult.awaitResponse()
+                val result = response.body()
+                if (result == null || result.siteName.isBlank()) {
+                    errorTextLiveData.value = app.getString(R.string.check_result_incorrect_description)
+                    return@launch
+                }
+                val site = result.toBBSInformation(base)
+                withContext(Dispatchers.IO) {
+                    val db = DiscuzDatabase.getInstance(app)
+                    db.runInTransaction {
+                        val dao = db.forumInformationDao
+                        if (dao.getBBSInformationsByBaseURL(base).none { it.base_url.trimEnd('/') == base }) {
+                            dao.insert(site)
+                        }
+                    }
+                }
+                verifiedBBS.value = site
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: com.fasterxml.jackson.core.JsonProcessingException) {
+                errorTextLiveData.value = app.getString(R.string.check_result_incorrect_description)
+            } catch (_: java.io.IOException) {
+                errorTextLiveData.value = app.getString(R.string.discuz_network_failure_template)
+            } catch (_: android.database.SQLException) {
+                errorTextLiveData.value = app.getString(R.string.forum_save_failed)
+            } finally {
+                if (isActive) isLoadingLiveData.value = false
             }
-            isLoadingLiveData.postValue(true)
-            URLUtils.setBaseUrl(base_url)
-
-            val client = NetworkUtils.getPreferredClient(getApplication())
-            val retrofit = NetworkUtils.getRetrofitInstance(base_url,client)
-            val service = retrofit.create(DiscuzApiService::class.java)
-            val checkCall = service.checkResult
-            checkCall.enqueue(object : Callback<AddCheckResult> {
-                override fun onResponse(call: Call<AddCheckResult>, response: Response<AddCheckResult>) {
-                    if (response.isSuccessful && response.body() != null) {
-                        val checkResult = response.body() as AddCheckResult
-                        if(!checkResult.siteName.equals("")){
-                            verifiedBBS.postValue(checkResult.toBBSInformation(base_url))
-                        }
-                        else{
-                            errorMessageMutableLiveData.postValue(ErrorMessage(getApplication<Application>().getString(R.string.check_result_incorrect_key),
-                                getApplication<Application>().getString(R.string.check_result_incorrect_description))
-                            )
-                        }
-
-                    }
-                    else{
-                        errorMessageMutableLiveData.postValue(ErrorMessage(response.code().toString(),
-                            getApplication<Application>().getString(R.string.discuz_network_unsuccessful, response.message())))
-                    }
-
-                    isLoadingLiveData.postValue(false)
-                }
-
-                override fun onFailure(call: Call<AddCheckResult>, t: Throwable) {
-                    errorMessageMutableLiveData.postValue(ErrorMessage(
-                        getApplication<Application>().getString(R.string.discuz_network_failure_template),
-                        if (t.localizedMessage == null) t.toString() else t.localizedMessage
-                    ))
-                    isLoadingLiveData.postValue(false)
-                }
-
-            })
         }
-        else{
-            errorTextLiveData.postValue(getApplication<Application>().getString(R.string.bbs_base_url_invalid))
-        }
-
-
-
-
-
     }
-
-    companion object {
-        private val TAG = AddBBSViewModel::class.java.simpleName
-    }
-
 }

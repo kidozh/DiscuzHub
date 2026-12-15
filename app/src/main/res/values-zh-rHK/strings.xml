@@ -370,7 +370,6 @@
     <string name="bbs_add_intro_suggestion">輸入建議</string>
     <string name="bbs_add_intro_continue">繼續</string>
     <string name="bbs_url_example_npubbs">西工大三航四方（需校園網）</string>
-    <string name="bbs_url_example_mcbbs">我的世界中文論壇</string>
     <string name="bbs_url_example_keylol">其樂</string>
     <string name="bbs_url_example_1point3acres">一畝三分地</string>
     <string name="bbs_url_example_discuz_support">Discuz!技術支持</string>
@@ -768,4 +767,6 @@
     <string name="short_cut_description">快速鎖定論壇資源</string>
     <string name="forum_information_title">論壇詳情</string>
 
+    <string name="login_unknown_response">論壇未傳回有效的登入資料，請嘗試網頁登入。</string>
+    <string name="forum_save_failed">無法儲存論壇，請重試。</string>
 </resources>
