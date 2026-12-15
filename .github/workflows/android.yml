@@ -95,7 +95,7 @@ jobs:
           path: dist/
           if-no-files-found: error
   draft:
-    needs: build
+    needs: [build, fdroid]
     if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'kidozh/DiscuzHub'
     permissions:
       contents: write

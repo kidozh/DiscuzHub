@@ -16,8 +16,8 @@ android {
         if (fdroid) applicationIdSuffix = ".fdroid"
         minSdk = 26
         targetSdk = 36
-        versionCode = 54
-        versionName = "6.3"
+        versionCode = 55
+        versionName = "6.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders = [discuz_title: "", discuz_base_url: ""]
     }
