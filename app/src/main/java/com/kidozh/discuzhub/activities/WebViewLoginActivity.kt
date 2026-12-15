@@ -51,7 +51,7 @@ class WebViewLoginActivity : BaseStatusActivity() {
         setContentView(binding!!.root)
         configureIntentData()
         configureActionBar()
-        configureAlertDialog()
+        if (savedInstanceState == null) configureAlertDialog()
     }
 
     fun configureAlertDialog() {
@@ -91,7 +91,6 @@ class WebViewLoginActivity : BaseStatusActivity() {
 
     fun configureWebView() {
         cookieWebViewClientInstance = CookieWebViewClient()
-        binding!!.loginByWebWebview.clearCache(true)
         val webSettings = binding!!.loginByWebWebview.settings
 
         // to allow authentication to use JS
@@ -109,15 +108,12 @@ class WebViewLoginActivity : BaseStatusActivity() {
         webSettings.javaScriptCanOpenWindowsAutomatically = true //支持通过JS打开新窗口
         webSettings.loadsImagesAutomatically = true //支持自动加载图片
         binding!!.loginByWebWebview.webViewClient = cookieWebViewClientInstance!!
-        com.kidozh.discuzhub.utilities.ForumWebSession.open(binding!!.loginByWebWebview, null, URLUtils.getLoginWebURL(discuz!!))
+        com.kidozh.discuzhub.utilities.ForumWebSession.open(this, binding!!.loginByWebWebview, null, URLUtils.getLoginWebURL(discuz!!))
     }
 
     fun configureQQLoginWebview(url: String) {
         cookieWebViewClientInstance = CookieWebViewClient()
-        binding!!.loginByWebWebview.loadUrl(url)
 
-
-        // binding.loginByWebWebview.clearCache(true);
         val webSettings = binding!!.loginByWebWebview.settings
 
 
@@ -135,7 +131,8 @@ class WebViewLoginActivity : BaseStatusActivity() {
         webSettings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK //关闭webview中缓存
         webSettings.javaScriptCanOpenWindowsAutomatically = true //支持通过JS打开新窗口
         webSettings.loadsImagesAutomatically = true //支持自动加载图片
-        binding!!.loginByWebWebview.webViewClient = cookieWebViewClientInstance!!
+        binding!!.loginByWebWebview.webViewClient = cookieWebViewClientInstance
+        com.kidozh.discuzhub.utilities.ForumWebSession.open(this, binding!!.loginByWebWebview, null, url)
     }
 
     // hook for qq
@@ -170,8 +167,7 @@ class WebViewLoginActivity : BaseStatusActivity() {
                 triggerQQLoginNoticeDialog(url)
                 true
             } else {
-                webview.loadUrl(url)
-                true
+                false
             }
         }
 
@@ -273,8 +269,10 @@ class WebViewLoginActivity : BaseStatusActivity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing && ::cookieWebViewClientInstance.isInitialized) {
+            com.kidozh.discuzhub.utilities.ForumWebSession.close(this)
+        }
         super.onDestroy()
-        cookieWebViewClientInstance!!.cookieString.removeAllCookies { }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

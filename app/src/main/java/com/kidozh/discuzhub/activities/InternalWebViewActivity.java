@@ -79,7 +79,7 @@ public class InternalWebViewActivity extends BaseStatusActivity {
         webSettings.setLoadsImagesAutomatically(true);
         cookieClient = new cookieWebViewClient();
         binding.webview.setWebViewClient(cookieClient);
-        com.kidozh.discuzhub.utilities.ForumWebSession.open(binding.webview, client, startURL);
+        com.kidozh.discuzhub.utilities.ForumWebSession.open(this, binding.webview, client, startURL);
 
     }
 

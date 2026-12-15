@@ -65,14 +65,16 @@
         </activity>
         <activity android:name=".activities.ForumAlertActivity" android:exported="false" />
         <activity android:name=".activities.SingleDiscuzActivity" />
-        <activity android:name=".activities.SearchPostsActivity" />
+        <activity android:name=".activities.SearchPostsActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout" />
         <activity
             android:name=".activities.ViewHistoryActivity"
             android:label="@string/view_history" />
         <activity android:name=".activities.DrawerActivity" />
         <activity android:name=".activities.AddIntroActivity" />
         <activity android:name=".activities.AboutAppActivity" />
-        <activity android:name=".activities.InternalWebViewActivity" />
+        <activity android:name=".activities.InternalWebViewActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout" />
         <activity
             android:name=".activities.ThreadDraftActivity"
             android:label="@string/bbs_draft_box" />
@@ -81,6 +83,7 @@
         <activity android:name=".activities.PrivateMessageActivity" />
         <activity
             android:name=".activities.WebViewLoginActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true"
             android:label="@string/qq_login_feedback"
             android:launchMode="singleTop">

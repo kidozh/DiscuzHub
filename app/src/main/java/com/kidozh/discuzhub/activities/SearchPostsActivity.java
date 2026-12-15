@@ -96,7 +96,7 @@ public class SearchPostsActivity extends BaseStatusActivity {
         webSettings.setLoadsImagesAutomatically(true);
         cookieClient = new CookieWebViewClient();
         binding.searchPostWebview.setWebViewClient(cookieClient);
-        com.kidozh.discuzhub.utilities.ForumWebSession.open(binding.searchPostWebview, client, searchPostURL);
+        com.kidozh.discuzhub.utilities.ForumWebSession.open(this, binding.searchPostWebview, client, searchPostURL);
 
     }
 
