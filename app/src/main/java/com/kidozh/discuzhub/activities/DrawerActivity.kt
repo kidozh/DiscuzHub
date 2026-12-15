@@ -684,8 +684,8 @@ class DrawerActivity : BaseStatusActivity(), bbsPrivateMessageFragment.OnNewMess
     val NOTIFICATION_FRAGMENT_KEY = "NOTIFICATION_FRAGMENT_KEY"
     private fun initFragments() {}
     private fun renderViewPageAndBtmView() {
-        // Passing each menu ID as a set of Ids because each
-        // menu should be considered as top level destinations.
+        // Keep diagonal list scrolling from changing the selected bottom tab.
+        binding.bbsPortalNavViewpager.isUserInputEnabled = false
         // detecting current bbs
         discuz = viewModel.currentBBSInformationMutableLiveData.value
         if (discuz == null) {
